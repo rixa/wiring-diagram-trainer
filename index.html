@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Wiring Diagram Trainer — Panel &amp; Motor 3 Fasa | Belajar Gambar Rangkaian</title>
+<title>Wiring Diagram Trainer — Panel &amp; Motor 3 Fasa | Introductions</title>
 <style>
   :root{
     --bg:#0f1419; --panel:#1a222c; --panel2:#222e3a; --line:#33465c;
@@ -91,7 +91,7 @@
   @keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
   #canvas .lamp-blink{animation:blink 1s step-start infinite}
   #canvas .running.fast .rotor{animation-duration:.3s}
-  #symExplain,#belajarExplain{display:none;background:#13202e;border-left:4px solid var(--amber);padding:10px 14px;border-radius:0 8px 8px 0;margin:10px 0;font-size:14px}
+  #symExplain,#introExplain{display:none;background:#13202e;border-left:4px solid var(--amber);padding:10px 14px;border-radius:0 8px 8px 0;margin:10px 0;font-size:14px}
   .lamp-on{fill:var(--green)}
   .presetgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin:14px 0}
   .preset{border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--panel2)}
@@ -103,21 +103,21 @@
 <body>
 <header>
   <h1>Wiring Diagram Trainer — <span>Panel &amp; Motor 3 Fasa</span></h1>
-  <p>Belajar wiring diagram: power, kontrol, proteksi. Bukan gambar resmi pabrikan.</p>
+  <p>Introductions — wiring diagram: power, kontrol, proteksi. Bukan gambar resmi pabrikan.</p>
 </header>
 <nav>
-  <button data-tab="belajar" class="active">📖 Belajar</button>
+  <button data-tab="introductions" class="active">📖 Introductions</button>
   <button data-tab="gambar">✏️ Gambar</button>
   <button data-tab="contoh">🏭 Contoh</button>
 </nav>
 <main>
 
-<!-- ============ BELAJAR ============ -->
-<section id="tab-belajar" class="tab active">
-  <h2>Belajar — simbol, 1 baris + 1 contoh</h2>
+<!-- ============ INTRODUCTIONS ============ -->
+<section id="tab-introductions" class="tab active">
+  <h2>Introductions — simbol, 1 baris + 1 contoh</h2>
   <p class="muted">Hafal bentuknya, lalu coba di tab Gambar. Kabel 1 jenis saja.</p>
   <div class="cards" id="symbolCards"></div>
-  <p id="belajarExplain"></p>
+  <p id="introExplain"></p>
   <div class="note"><b>Aturan baca gambar:</b> kiri → kanan, atas → bawah. Power dulu, baru kontrol.</div>
   <div class="warn"><b>Sebelum pegang panel asli:</b> matikan sumber, LOTO, tes pakai multimeter.</div>
   <p><a href="#" onclick="showTab('gambar');return false;">Lanjut ke Gambar →</a></p>
@@ -360,7 +360,7 @@ function showCardExplain(type){
   if (!sym) return '';
   var txt = sym.label + ' — ' + sym.desc + ' ' + sym.ex;
   if (typeof document !== 'undefined'){
-    var el = document.getElementById('belajarExplain');
+    var el = document.getElementById('introExplain');
     if (el){ el.textContent = txt; el.style.display = 'block'; }
   }
   return txt;

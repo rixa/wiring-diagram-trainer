@@ -1,8 +1,12 @@
 # Wiring Diagram Trainer — Panel & Motor 3 Fasa
 
-Aplikasi web untuk belajar **baca & gambar wiring diagram panel listrik**: simbol MCB, kontaktor, overload, START/STOP, relay, timer, lampu, motor 3 fasa, VFD, dan output PLC. Bahasa Indonesia, singkat, satu konsep sekali.
+Aplikasi web untuk **baca & gambar wiring diagram panel listrik**: simbol MCB, kontaktor, overload, START/STOP, relay, timer, lampu, motor 3 fasa, VFD, dan output PLC. Bahasa Indonesia, singkat, satu konsep sekali.
 
 **Live demo:** https://rixa.github.io/wiring-diagram-trainer/
+
+## v1.8 — Tab Belajar → Introductions
+
+- **Label tab diganti, isi tetap bahasa Indonesia:** tab "Belajar" sekarang **"Introductions"** (judul, tombol nav, heading) — sama seperti PLC Trainer. Kartu simbol, penjelasan, dan semua teks isi tetap bahasa Indonesia seperti sebelumnya.
 
 ## v1.7 — Star-Delta 2 tampilan, kabel gampang dibaca
 
@@ -24,7 +28,7 @@ Aplikasi web untuk belajar **baca & gambar wiring diagram panel listrik**: simbo
 - **Star-Delta = skema referensi (ladder kontrol):** preset Star-Delta dibangun ulang mengikuti skema klasik yang dikirim user — jalur atas F (sekring) → STOP → TOL 95-96, START sejajar KU 13-14 (seal-in), 3 rung vertikal (KU coil, KS coil dikunci KD 21-22, KD coil lewat T1 8-5 + KS 21-22), rel bawah 0V N, titik (dot) di setiap sambungan. Plus kolom power MCB 3P → TOR → Motor di kanan.
 - **Nomor terminal di mana-mana:** tiap kontak/coil tampil nomor aslinya — NO 13-14, NC 21-22 / 11-12, TOR 95-96, coil A1/A2, timer 8-5 / 7-2 — di samping terminal + di bawah label. Berlaku untuk semua preset (DOL: START 13-14, STOP 11-12, KM 13-14 + coil A1/A2, TOR 95-96).
 - **Simulasi hidup di skema:** START → KU coil menyala, KS (star) nutup, motor berputar, lampu RUN berkedip + lampu STAR nyala; setelah 5 detik T1 pindah: KS lepas, KD (delta) nutup, lampu DELTA nyala, motor lebih cepat. STOP / Trip matikan semua + lampu padam, RESET membersihkan.
-- **Klik simbol = penjelasan:** klik komponen apa saja di kanvas → muncul 1-2 baris penjelasan (apa itu + nomor terminalnya). Kartu di tab Belajar juga bisa diklik untuk penjelasan yang sama.
+- **Klik simbol = penjelasan:** klik komponen apa saja di kanvas → muncul 1-2 baris penjelasan (apa itu + nomor terminalnya). Kartu di tab Introductions juga bisa diklik untuk penjelasan yang sama.
 
 ## v1.4 — Star-Delta 1 klik, minimalis, detik live
 
@@ -39,7 +43,7 @@ Aplikasi web untuk belajar **baca & gambar wiring diagram panel listrik**: simbo
 
 - **Simulasi bebas (bukan cuma DOL):** simulasi ngikutin apa yang ada di kanvas — DOL, Star-Delta (star 5 detik lalu pindah delta), Forward-Reverse (tombol FWD/REV, putaran motor kebalik), atau PLC+VFD. Diagram manual yang digambar tangan bisa jalan asal ada Motor + Kontaktor + START. Kalau belum lengkap, status menyebut yang kurang (mis. "Belum bisa jalan: kurang Motor").
 - **Cek rangkaian:** di bawah simulasi ada daftar centang/silang MCB, START, STOP, Kontaktor, TOR, Motor + rantai power (MCB → KM → TOR → Motor) dan rantai kontrol (START/STOP → KM) tersambung atau belum.
-- **Simbol IEC:** tiap komponen digambar simbol listrik standar (MCB = saklar, kontaktor = kumparan + kontak NO, TOR = gelombang thermal, START/STOP = tombol + kontak NO/NC, timer = jam, VFD = gelombang sinus, PLC = kotak Q) — beda bentuk sekilas, bukan kotak polos. Kartu Belajar pakai simbol yang sama dengan kanvas.
+- **Simbol IEC:** tiap komponen digambar simbol listrik standar (MCB = saklar, kontaktor = kumparan + kontak NO, TOR = gelombang thermal, START/STOP = tombol + kontak NO/NC, timer = jam, VFD = gelombang sinus, PLC = kotak Q) — beda bentuk sekilas, bukan kotak polos. Kartu Introductions pakai simbol yang sama dengan kanvas.
 - Motor kelihatan jalan di kanvas (berputar + kontaktor hijau) saat RUN; STOP/Trip matikan.
 
 ## v1.2 — kabel siku & titik terminal besar
@@ -52,7 +56,7 @@ Aplikasi web untuk belajar **baca & gambar wiring diagram panel listrik**: simbo
 
 ## Fitur
 
-- **Belajar** — 13 kartu simbol, masing-masing 1 baris arti + 1 contoh. Plus aturan baca gambar (power dulu, baru kontrol) dan peringatan LOTO.
+- **Introductions** — 13 kartu simbol, masing-masing 1 baris arti + 1 contoh. Plus aturan baca gambar (power dulu, baru kontrol) dan peringatan LOTO.
 - **Gambar (editor)** — palet komponen di atas kanvas SVG: klik palet lalu klik kanvas untuk menaruh komponen, seret untuk pindah, klik komponen lalu Hapus. Mode Kabel: klik 2 titik untuk tarik kabel (1 jenis kabel biru, bersiku). Tombol Bersihkan dan Unduh SVG ada di balik Lainnya. Bisa dipakai di HP/laptop.
 - **Contoh (preset)** — 4 diagram yang sudah benar, klik untuk tampil di kanvas:
   1. **DOL Starter** — MCB 3P → KM1 → TOR → motor, plus kontrol START/STOP + lampu RUN.
@@ -77,4 +81,4 @@ Cukup buka `index.html` di browser — tidak perlu server, tidak ada dependensi,
 
 ## Catatan
 
-Project belajar pribadi. Bukan gambar resmi pabrikan dan tidak berafiliasi dengan merek apa pun. Simbol mengikuti konvensi umum diagram panel industri untuk keperluan edukasi.
+Project edukasi pribadi. Bukan gambar resmi pabrikan dan tidak berafiliasi dengan merek apa pun. Simbol mengikuti konvensi umum diagram panel industri untuk keperluan edukasi.

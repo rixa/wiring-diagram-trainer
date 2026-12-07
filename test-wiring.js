@@ -1,4 +1,4 @@
-// Smoke + editor test Wiring Diagram Trainer v1.7 (jsdom) — node test-wiring.js
+// Smoke + editor test Wiring Diagram Trainer v1.8 (jsdom) — node test-wiring.js
 const fs = require('fs');
 const { JSDOM } = require('/home/hatch/workspace/.tools/jsdomtest/node_modules/jsdom');
 
@@ -22,18 +22,27 @@ check('single file < 65 KB', html.length < 65000, html.length + ' bytes');
 check('no external <script src> (single file, light)', !/<script[^>]+src\s*=/i.test(html));
 check('no Three.js reference', !/three\.js/i.test(html));
 check('disclaimer bukan gambar resmi pabrikan', html.includes('Bukan gambar resmi pabrikan'));
-check('all 3 tabs present', ['tab-belajar', 'tab-gambar', 'tab-contoh'].every(id => html.includes('id="' + id + '"')));
+check('all 3 tabs present', ['tab-introductions', 'tab-gambar', 'tab-contoh'].every(id => html.includes('id="' + id + '"')));
 
 const dom = new JSDOM(html, { url: 'https://rixa.github.io/wiring-diagram-trainer/', runScripts: 'dangerously', pretendToBeVisual: true });
 const window = dom.window, document = window.document;
 const ev = code => window.eval(code);
 const W = window.WIRING;
 
+console.log('== v1.8: tab Introductions ==');
+check('tabs = Introductions / Gambar / Contoh (urutan benar)', (() => { const b = [...document.querySelectorAll('nav button')].map(x => x.textContent.trim()); return b.length === 3 && b[0].includes('Introductions') && b[1].includes('Gambar') && b[2].includes('Contoh'); })(),
+  [...document.querySelectorAll('nav button')].map(x => x.textContent.trim()).join(' | '));
+check('tab default = Introductions (aktif)', document.querySelector('nav button.active').textContent.includes('Introductions') && document.getElementById('tab-introductions').classList.contains('active'));
+check('kata lama hilang total dari DOM', !document.body.textContent.includes('Belajar') && !document.body.textContent.includes('belajar'),
+  'kata lama masih muncul di DOM');
+check('isi tetap bahasa Indonesia', document.getElementById('tab-introductions').textContent.includes('Hafal bentuknya') && document.getElementById('tab-introductions').textContent.includes('Lanjut ke Gambar'));
+
+
 console.log('== Simbol lengkap ==');
 ['mcb3', 'mcb1', 'km', 'tor', 'start', 'stop', 'relay', 'timer', 'lamp', 'motor', 'terminal', 'vfd', 'plc'].forEach(t =>
   check('simbol ' + t + ' ada', W.SYMBOLS.some(s => s.type === t)));
 check('setiap simbol punya deskripsi + contoh', W.SYMBOLS.every(s => s.desc && s.ex));
-check('kartu simbol dirender di tab Belajar', document.querySelectorAll('#symbolCards .card').length >= 10,
+check('kartu simbol dirender di tab Introductions', document.querySelectorAll('#symbolCards .card').length >= 10,
   document.querySelectorAll('#symbolCards .card').length + ' kartu');
 check('palet berisi semua simbol', document.querySelectorAll('#palette .btn').length >= 10);
 check('mode default = Pindah, badge terlihat', ev('WIRING.state.mode') === 'move' && document.getElementById('modeBadge').textContent.includes('Pindah'));
@@ -366,7 +375,7 @@ check('simbol PLC pakai huruf Q', arts.plc.includes('>Q<'));
 ev('WIRING.loadPreset("dol")');
 check('simbol dirender di kanvas (bukan cuma kotak)', document.querySelectorAll('#canvas .comp line, #canvas .comp path, #canvas .comp circle').length >= 20,
   document.querySelectorAll('#canvas .comp line, #canvas .comp path, #canvas .comp circle').length + ' elemen simbol');
-check('kartu Belajar pakai simbol SVG yang sama', document.querySelectorAll('#symbolCards .card svg').length >= 10,
+check('kartu Introductions pakai simbol SVG yang sama', document.querySelectorAll('#symbolCards .card svg').length >= 10,
   document.querySelectorAll('#symbolCards .card svg').length + ' svg');
 check('simbol kontaktor beda dari overload di kanvas', (() => {
   const km = document.querySelector('#canvas .comp[data-id="' + ev('WIRING.state.components.find(c=>c.label==="KM1").id') + '"]');
@@ -579,7 +588,7 @@ check('klik komponen KM1 di kanvas tampilkan penjelasan + nomor terminal', (() =
   const t = document.getElementById('symExplain').textContent;
   return t.includes('KM1') && t.includes('13-14');
 })(), document.getElementById('symExplain').textContent);
-check('klik kartu Belajar tampilkan penjelasan', ev(`WIRING.showCardExplain("km")`).includes('Kontaktor') && document.getElementById('belajarExplain').textContent.includes('Kontaktor'));
+check('klik kartu Introductions tampilkan penjelasan', ev(`WIRING.showCardExplain("km")`).includes('Kontaktor') && document.getElementById('introExplain').textContent.includes('Kontaktor'));
 
 console.log('== v1.7: kabel penghubung gampang dibaca ==');
 ev('WIRING.loadPreset("stardelta")');
