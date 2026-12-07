@@ -45,16 +45,21 @@
   .warn{background:#2e1f10;border-left:4px solid var(--amber);padding:10px 14px;border-radius:0 8px 8px 0;margin:12px 0;font-size:14px}
   .palette{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
   .palette .btn{font-size:13px;padding:7px 12px}
+  #modeBadge{background:#13202e;border:1px solid var(--accent);border-radius:8px;padding:6px 12px;font-size:13.5px}
+  #modeBadge.wire{border-color:var(--amber);color:var(--amber)}
   #canvasWrap{border:1px solid var(--line);border-radius:10px;background:#0b0f14;overflow:auto}
-  #canvas{width:100%;min-width:640px;height:560px;display:block;touch-action:none}
+  #canvas{width:100%;min-width:640px;height:560px;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
   #canvas .comp{cursor:grab}
-  #canvas .comp.sel outline{stroke:var(--amber)}
-  #canvas .comp.sel{outline:none}
+  #canvas .comp:active{cursor:grabbing}
   #canvas .comp.sel rect.box, #canvas .comp.sel circle.box{stroke:var(--amber);stroke-width:3}
   #canvas text{font-family:system-ui,sans-serif;fill:#e8eef4}
-  #canvas .wire-power{stroke:#3ea6ff;stroke-width:3}
-  #canvas .wire-control{stroke:#ffb020;stroke-width:2;stroke-dasharray:6 3}
-  #canvas .wire-signal{stroke:#2ee66b;stroke-width:2}
+  #canvas .wire-power{stroke:#3ea6ff;stroke-width:3;pointer-events:none}
+  #canvas .wire-control{stroke:#ffb020;stroke-width:2;stroke-dasharray:6 3;pointer-events:none}
+  #canvas .wire-signal{stroke:#2ee66b;stroke-width:2;pointer-events:none}
+  #canvas .wire-power.sel, #canvas .wire-control.sel, #canvas .wire-signal.sel{stroke:var(--amber);stroke-width:4}
+  #canvas .wire-hit{stroke:transparent;stroke-width:14;pointer-events:stroke;cursor:pointer}
+  #canvas .term{fill:var(--amber);stroke:#0b0f14;stroke-width:2;cursor:pointer}
+  #canvas .term.start{fill:var(--green);stroke:#fff}
   .rotor{transform-box:fill-box;transform-origin:center}
   .running .rotor{animation:spin linear infinite;animation-duration:.6s}
   @keyframes spin{to{transform:rotate(360deg)}}
@@ -91,18 +96,23 @@
 <!-- ============ GAMBAR ============ -->
 <section id="tab-gambar" class="tab">
   <h2>Gambar — kanvas wiring diagram</h2>
-  <p class="muted">1) Pilih komponen di palet, klik kanvas untuk menaruh. 2) Mode Kabel: klik 2 titik untuk tarik kabel. 3) Seret komponen untuk pindah. Klik komponen untuk memilih, lalu Hapus.</p>
+  <p class="muted">1) Pilih komponen di palet, klik kanvas kosong untuk menaruh. 2) Mode Pindah (default): seret komponen — kabel yang nempel ikut. 3) Mode Kabel: klik 2 titik terminal (bulat kuning) untuk tarik kabel. Esc / Selesai kabel = kembali ke Pindah.</p>
   <div class="palette" id="palette"></div>
   <div class="toolbar">
-    <button class="btn small secondary sel" id="modeAdd" onclick="setMode('add')">➕ Tambah komponen</button>
+    <span id="modeBadge"><b>Mode: Pindah</b></span>
+    <button class="btn small secondary sel" id="modeMove" onclick="setMode('move')">👆 Pindah</button>
     <button class="btn small secondary" id="modeWire" onclick="setMode('wire')">〰️ Mode Kabel</button>
+    <button class="btn small secondary" id="finishWire" onclick="finishWire()">✔ Selesai kabel</button>
     <button class="btn small secondary" onclick="setWireKind('power')" id="wkPower">Kabel Power</button>
     <button class="btn small secondary" onclick="setWireKind('control')" id="wkControl">Kabel Kontrol</button>
     <button class="btn small secondary" onclick="setWireKind('signal')" id="wkSignal">Kabel Sinyal</button>
-    <button class="btn small secondary" onclick="deleteSelected()">🗑 Hapus terpilih</button>
-    <button class="btn small secondary" onclick="clearDiagram()">🧹 Bersihkan</button>
+    <button class="btn small secondary" onclick="undo()">↩ Undo</button>
+    <button class="btn small secondary" onclick="deleteSelectedWire()">🗑 Hapus kabel</button>
+    <button class="btn small secondary" onclick="deleteSelected()">🗑 Hapus komponen</button>
+    <button class="btn small secondary" onclick="deleteAllWires()">🧹 Hapus semua kabel</button>
+    <button class="btn small secondary" onclick="clearDiagramUI()">🧹 Bersihkan</button>
     <button class="btn small secondary" onclick="downloadSVG()">⬇ Unduh SVG</button>
-    <span class="muted" id="editorHint">Mode: tambah komponen — pilih di palet, klik kanvas.</span>
+    <span class="muted" id="editorHint">Mode Pindah — seret komponen untuk pindah. Pilih komponen di palet untuk menaruh.</span>
   </div>
   <div id="canvasWrap">
     <svg id="canvas" viewBox="0 0 900 560" xmlns="http://www.w3.org/2000/svg"></svg>
@@ -148,6 +158,8 @@ var SYMBOLS = [
   {type:'plc', label:'PLC Output (Q)', desc:'Output PLC: perintah RUN/STOP ke kontaktor atau VFD.', ex:'Contoh: Q0.0 PLC → DI0 VFD = perintah jalan.'}
 ];
 
+/* Kabel preset: {from: index komponen, fromTerm:'in'|'out', to: index, toTerm, kind}
+   Terminal: 'in' = sisi kiri kotak (x), 'out' = sisi kanan (x+90). */
 var PRESETS = {
   dol:{name:'DOL Starter', how:'START → coil KM1 berenergi → kontak utama nutup → motor jalan langsung di tegangan penuh. STOP atau TOR trip → KM1 lepas.',
     components:[
@@ -162,8 +174,13 @@ var PRESETS = {
       {type:'lamp', label:'RUN', x:610, y:260}
     ],
     wires:[
-      {x1:150,y1:65,x2:200,y2:65,kind:'power'},{x1:290,y1:65,x2:340,y2:65,kind:'power'},{x1:430,y1:65,x2:520,y2:65,kind:'power'},
-      {x1:150,y1:285,x2:200,y2:285,kind:'control'},{x1:290,y1:285,x2:330,y2:285,kind:'control'},{x1:420,y1:285,x2:470,y2:285,kind:'control'},{x1:560,y1:285,x2:610,y2:285,kind:'control'}
+      {from:0, fromTerm:'out', to:1, toTerm:'in', kind:'power'},
+      {from:1, fromTerm:'out', to:2, toTerm:'in', kind:'power'},
+      {from:2, fromTerm:'out', to:3, toTerm:'in', kind:'power'},
+      {from:4, fromTerm:'out', to:5, toTerm:'in', kind:'control'},
+      {from:5, fromTerm:'out', to:6, toTerm:'in', kind:'control'},
+      {from:6, fromTerm:'out', to:7, toTerm:'in', kind:'control'},
+      {from:7, fromTerm:'out', to:8, toTerm:'in', kind:'control'}
     ]},
   stardelta:{name:'Star-Delta', how:'Start di star (arus kecil), timer 5 detik → pindah ke delta (tenaga penuh). 3 kontaktor: K1 utama, K2 star, K3 delta.',
     components:[
@@ -180,9 +197,16 @@ var PRESETS = {
       {type:'lamp', label:'RUN', x:620, y:300}
     ],
     wires:[
-      {x1:150,y1:65,x2:200,y2:65,kind:'power'},{x1:290,y1:65,x2:340,y2:65,kind:'power'},{x1:430,y1:65,x2:520,y2:65,kind:'power'},
-      {x1:430,y1:65,x2:430,y2:165,kind:'power'},{x1:430,y1:165,x2:340,y2:165,kind:'power'},{x1:290,y1:165,x2:200,y2:165,kind:'power'},
-      {x1:150,y1:325,x2:200,y2:325,kind:'control'},{x1:290,y1:325,x2:340,y2:325,kind:'control'},{x1:430,y1:325,x2:480,y2:325,kind:'control'},{x1:570,y1:325,x2:620,y2:325,kind:'control'}
+      {from:0, fromTerm:'out', to:1, toTerm:'in', kind:'power'},
+      {from:1, fromTerm:'out', to:2, toTerm:'in', kind:'power'},
+      {from:2, fromTerm:'out', to:3, toTerm:'in', kind:'power'},
+      {from:2, fromTerm:'out', to:5, toTerm:'in', kind:'power'},
+      {from:5, fromTerm:'out', to:4, toTerm:'in', kind:'power'},
+      {from:4, fromTerm:'out', to:3, toTerm:'in', kind:'power'},
+      {from:6, fromTerm:'out', to:7, toTerm:'in', kind:'control'},
+      {from:7, fromTerm:'out', to:8, toTerm:'in', kind:'control'},
+      {from:8, fromTerm:'out', to:9, toTerm:'in', kind:'control'},
+      {from:9, fromTerm:'out', to:10, toTerm:'in', kind:'control'}
     ]},
   fwdrev:{name:'Forward-Reverse', how:'Dua kontaktor (Fwd & Rev) membalik 2 fasa. Interlock: Fwd dan Rev tidak boleh ON bersamaan — kontak NC lawan saling mengunci.',
     components:[
@@ -198,8 +222,14 @@ var PRESETS = {
       {type:'lamp', label:'RUN', x:620, y:280}
     ],
     wires:[
-      {x1:150,y1:65,x2:200,y2:65,kind:'power'},{x1:290,y1:65,x2:340,y2:65,kind:'power'},{x1:430,y1:65,x2:480,y2:65,kind:'power'},{x1:570,y1:65,x2:650,y2:65,kind:'power'},
-      {x1:150,y1:305,x2:200,y2:305,kind:'control'},{x1:290,y1:305,x2:340,y2:305,kind:'control'},{x1:430,y1:305,x2:480,y2:305,kind:'control'},{x1:570,y1:305,x2:620,y2:305,kind:'control'}
+      {from:0, fromTerm:'out', to:1, toTerm:'in', kind:'power'},
+      {from:1, fromTerm:'out', to:2, toTerm:'in', kind:'power'},
+      {from:2, fromTerm:'out', to:3, toTerm:'in', kind:'power'},
+      {from:3, fromTerm:'out', to:4, toTerm:'in', kind:'power'},
+      {from:5, fromTerm:'out', to:6, toTerm:'in', kind:'control'},
+      {from:6, fromTerm:'out', to:7, toTerm:'in', kind:'control'},
+      {from:7, fromTerm:'out', to:8, toTerm:'in', kind:'control'},
+      {from:8, fromTerm:'out', to:9, toTerm:'in', kind:'control'}
     ]},
   plcvfd:{name:'PLC + VFD', how:'PLC jadi otak, VFD jadi penggerak. Q0.0 PLC → DI0 VFD (RUN), AQ PLC 0–10 V → AI0 VFD (kecepatan). VFD → motor 3 fasa.',
     components:[
@@ -211,45 +241,141 @@ var PRESETS = {
       {type:'lamp', label:'FAULT', x:650, y:220}
     ],
     wires:[
-      {x1:150,y1:105,x2:280,y2:105,kind:'signal'},{x1:370,y1:105,x2:520,y2:105,kind:'power'},
-      {x1:325,y1:220,x2:325,y2:170,kind:'power'},{x1:370,y1:105,x2:520,y2:245,kind:'signal'}
+      {from:0, fromTerm:'out', to:1, toTerm:'in', kind:'signal'},
+      {from:1, fromTerm:'out', to:2, toTerm:'in', kind:'power'},
+      {from:3, fromTerm:'out', to:1, toTerm:'in', kind:'power'},
+      {from:1, fromTerm:'out', to:4, toTerm:'in', kind:'signal'},
+      {from:1, fromTerm:'out', to:5, toTerm:'in', kind:'signal'}
     ]}
 };
 
-/* ===== State & pure model ===== */
-var state = {mode:'add', wireKind:'power', selectedType:'km', selectedId:null, preset:null,
+/* ===== State & pure model =====
+   Kabel = sambungan antar terminal komponen, BUKAN garis bebas:
+   {id, from: compId, fromTerm:'in'|'out', to: compId, toTerm, kind}
+   Terminal: 'in' = (x, y+25), 'out' = (x+90, y+25). */
+var state = {mode:'move', wireKind:'power', selectedType:null, pendingType:null,
+  selectedId:null, selectedWireId:null, preset:null,
   components:[], wires:[], nextId:1, wireStart:null, dol:{running:false, fault:false}};
+var undoStack = [];
 
+function snap(v){ return Math.round(v / 10) * 10; }
+function clamp(v, lo, hi){ return Math.max(lo, Math.min(hi, v)); }
 function nextId(){ return 'c' + (state.nextId++); }
+function compById(id){ return state.components.filter(function(c){ return c.id === id; })[0] || null; }
+function terminalsOf(c){
+  return [{id:'in', x:c.x, y:c.y + 25}, {id:'out', x:c.x + 90, y:c.y + 25}];
+}
+function termPos(compId, term){
+  var c = compById(compId); if (!c) return null;
+  var t = terminalsOf(c).filter(function(x){ return x.id === term; })[0];
+  return t || null;
+}
+function wireEndpoints(w){
+  var a = termPos(w.from, w.fromTerm), b = termPos(w.to, w.toTerm);
+  if (!a || !b) return null;
+  return {x1:a.x, y1:a.y, x2:b.x, y2:b.y};
+}
+function nearestTerminal(pt, maxD){
+  var best = null, bd = maxD == null ? 30 : maxD;
+  state.components.forEach(function(c){
+    terminalsOf(c).forEach(function(t){
+      var d = Math.hypot(pt.x - t.x, pt.y - t.y);
+      if (d < bd){ bd = d; best = {compId:c.id, term:t.id, label:c.label}; }
+    });
+  });
+  return best;
+}
+function pushUndo(){
+  undoStack.push(JSON.stringify({components:state.components, wires:state.wires, preset:state.preset, nextId:state.nextId, dol:state.dol}));
+  if (undoStack.length > 50) undoStack.shift();
+}
+function undo(){
+  if (!undoStack.length) return false;
+  var s = JSON.parse(undoStack.pop());
+  state.components = s.components; state.wires = s.wires; state.preset = s.preset;
+  state.nextId = s.nextId; state.dol = s.dol;
+  state.selectedId = null; state.selectedWireId = null; state.wireStart = null;
+  if (typeof document !== 'undefined'){ renderDiagram(); updateDol(); }
+  return true;
+}
 function addComponent(type, x, y){
   var sym = SYMBOLS.filter(function(s){return s.type===type;})[0];
   if(!sym) return null;
-  var c = {id:nextId(), type:type, label:sym.label, x:(x==null?80:x), y:(y==null?80:y)};
+  var c = {id:nextId(), type:type, label:sym.label,
+    x: snap(clamp(x == null ? 80 : x, 0, 810)), y: snap(clamp(y == null ? 80 : y, 0, 500))};
   state.components.push(c);
   if (typeof document !== 'undefined') renderDiagram();
   return c;
 }
-function addWire(x1, y1, x2, y2, kind){
+function moveComponent(id, x, y){
+  var c = compById(id); if (!c) return null;
+  c.x = snap(clamp(x, 0, 810)); c.y = snap(clamp(y, 0, 500));
+  if (typeof document !== 'undefined') renderDiagram();
+  return c;
+}
+function addWire(fromId, fromTerm, toId, toTerm, kind){
   kind = kind || state.wireKind;
   if (['power','control','signal'].indexOf(kind) < 0) kind = 'power';
-  var w = {id:nextId(), x1:x1, y1:y1, x2:x2, y2:y2, kind:kind};
+  if (!compById(fromId) || !compById(toId)) return null;
+  if (fromId === toId) return null;
+  if (fromTerm !== 'in' && fromTerm !== 'out') return null;
+  if (toTerm !== 'in' && toTerm !== 'out') return null;
+  var dup = state.wires.some(function(w){
+    return w.from === fromId && w.to === toId && w.fromTerm === fromTerm && w.toTerm === toTerm && w.kind === kind;
+  });
+  if (dup) return null;
+  var w = {id:nextId(), from:fromId, fromTerm:fromTerm, to:toId, toTerm:toTerm, kind:kind};
   state.wires.push(w);
   if (typeof document !== 'undefined') renderDiagram();
   return w;
 }
+function deleteWire(id){
+  if (!state.wires.some(function(w){ return w.id === id; })) return false;
+  pushUndo();
+  state.wires = state.wires.filter(function(w){ return w.id !== id; });
+  if (state.selectedWireId === id) state.selectedWireId = null;
+  if (typeof document !== 'undefined') renderDiagram();
+  return true;
+}
+function deleteSelectedWire(){
+  if (!state.selectedWireId) return false;
+  return deleteWire(state.selectedWireId);
+}
+function deleteSelected(){
+  if (!state.selectedId) return false;
+  pushUndo();
+  var id = state.selectedId;
+  state.components = state.components.filter(function(c){ return c.id !== id; });
+  state.wires = state.wires.filter(function(w){ return w.from !== id && w.to !== id; });
+  state.selectedId = null;
+  if (typeof document !== 'undefined') renderDiagram();
+  return true;
+}
+function deleteAllWires(){
+  if (!state.wires.length) return false;
+  pushUndo();
+  state.wires = []; state.selectedWireId = null; state.wireStart = null;
+  if (typeof document !== 'undefined') renderDiagram();
+  return true;
+}
 function clearDiagram(){
-  state.components = []; state.wires = []; state.selectedId = null; state.preset = null;
+  state.components = []; state.wires = []; state.selectedId = null; state.selectedWireId = null;
+  state.preset = null; state.wireStart = null;
   state.dol = {running:false, fault:false};
   if (typeof document !== 'undefined'){ renderDiagram(); updateDol(); }
 }
+function clearDiagramUI(){ pushUndo(); clearDiagram(); }
 function loadPreset(name){
   var p = PRESETS[name]; if(!p) return false;
+  pushUndo();
   clearDiagram();
   state.preset = name;
   p.components.forEach(function(c){ addComponent(c.type, c.x, c.y); });
-  // ganti label komponen preset (misal "K1 Utama", bukan label generik)
   p.components.forEach(function(c, i){ state.components[i].label = c.label; });
-  p.wires.forEach(function(w){ addWire(w.x1, w.y1, w.x2, w.y2, w.kind); });
+  p.wires.forEach(function(w){
+    var a = state.components[w.from], b = state.components[w.to];
+    if (a && b) addWire(a.id, w.fromTerm, b.id, w.toTerm, w.kind);
+  });
   if (typeof document !== 'undefined'){ renderDiagram(); updateDol(); }
   return true;
 }
@@ -304,6 +430,11 @@ function compSVG(c){
     var fill = c.type === 'start' ? '#128a3e' : c.type === 'stop' ? '#b3261e' : '#222e3a';
     inner = '<rect class="box" x="5" y="5" width="80" height="40" rx="6" fill="' + fill + '" stroke="#8fa8bf" stroke-width="2"/>';
   }
+  if (state.mode === 'wire'){
+    var start = state.wireStart;
+    inner += '<circle class="term' + (start && start.compId === c.id && start.term === 'in' ? ' start' : '') + '" cx="0" cy="25" r="6"/>'
+      + '<circle class="term' + (start && start.compId === c.id && start.term === 'out' ? ' start' : '') + '" cx="90" cy="25" r="6"/>';
+  }
   return '<g class="comp' + sel + (c.type==='motor' && run ? ' running' : '') + '" data-id="' + c.id + '" transform="translate(' + c.x + ',' + c.y + ')">'
     + inner + '<text x="45" y="62" font-size="12" text-anchor="middle">' + esc(c.label) + '</text></g>';
 }
@@ -311,7 +442,10 @@ function renderDiagram(){
   var svg = document.getElementById('canvas'); if(!svg) return;
   var s = '';
   state.wires.forEach(function(w){
-    s += '<line class="wire-' + w.kind + '" x1="' + w.x1 + '" y1="' + w.y1 + '" x2="' + w.x2 + '" y2="' + w.y2 + '"/>';
+    var e = wireEndpoints(w); if (!e) return;
+    var sel = state.selectedWireId === w.id ? ' sel' : '';
+    s += '<line class="wire-hit" data-wire="' + w.id + '" x1="' + e.x1 + '" y1="' + e.y1 + '" x2="' + e.x2 + '" y2="' + e.y2 + '"/>';
+    s += '<line class="wire-' + w.kind + sel + '" data-wire="' + w.id + '" x1="' + e.x1 + '" y1="' + e.y1 + '" x2="' + e.x2 + '" y2="' + e.y2 + '"/>';
   });
   state.components.forEach(function(c){ s += compSVG(c); });
   svg.innerHTML = s;
@@ -338,27 +472,32 @@ function showTab(name){
 }
 function setMode(m){
   state.mode = m; state.wireStart = null;
-  document.getElementById('modeAdd').classList.toggle('sel', m === 'add');
-  document.getElementById('modeWire').classList.toggle('sel', m === 'wire');
-  document.getElementById('editorHint').textContent = m === 'wire'
-    ? 'Mode: kabel — klik titik 1, lalu titik 2 di kanvas.'
-    : 'Mode: tambah komponen — pilih di palet, klik kanvas.';
+  var b = document.getElementById('modeBadge');
+  if (b){ b.innerHTML = m === 'wire' ? '<b>Mode: Kabel</b> — klik 2 titik terminal (bulat kuning)' : '<b>Mode: Pindah</b>'; b.classList.toggle('wire', m === 'wire'); }
+  var mm = document.getElementById('modeMove'), mw = document.getElementById('modeWire');
+  if (mm) mm.classList.toggle('sel', m === 'move');
+  if (mw) mw.classList.toggle('sel', m === 'wire');
+  var h = document.getElementById('editorHint');
+  if (h) h.textContent = m === 'wire'
+    ? 'Mode Kabel — klik terminal 1 (bulat kuning di ujung komponen), lalu terminal 2.'
+    : 'Mode Pindah — seret komponen untuk pindah. Pilih komponen di palet untuk menaruh.';
+  if (typeof document !== 'undefined') renderDiagram();
 }
+function finishWire(){ setMode('move'); }
 function setWireKind(k){
   state.wireKind = k;
   ['power','control','signal'].forEach(function(x){
-    document.getElementById('wk' + x.charAt(0).toUpperCase() + x.slice(1)).classList.toggle('sel', x === k);
+    var el = document.getElementById('wk' + x.charAt(0).toUpperCase() + x.slice(1));
+    if (el) el.classList.toggle('sel', x === k);
   });
 }
 function selectType(t){
-  state.selectedType = t;
+  state.selectedType = t; state.pendingType = t;
   document.querySelectorAll('#palette .btn').forEach(function(b){ b.classList.toggle('sel', b.dataset.type === t); });
-  setMode('add');
-}
-function deleteSelected(){
-  if(!state.selectedId) return;
-  state.components = state.components.filter(function(c){ return c.id !== state.selectedId; });
-  state.selectedId = null; renderDiagram();
+  setMode('move');
+  var h = document.getElementById('editorHint');
+  var sym = SYMBOLS.filter(function(s){ return s.type === t; })[0];
+  if (h && sym) h.textContent = 'Komponen ' + sym.label + ' dipilih — klik kanvas kosong 1x untuk menaruh.';
 }
 function downloadSVG(){
   var svg = document.getElementById('canvas');
@@ -373,20 +512,19 @@ function showPreset(name){
 function svgPoint(evt){
   var svg = document.getElementById('canvas');
   var r = svg.getBoundingClientRect();
+  if (!r.width || !r.height) return {x: Math.round(evt.clientX), y: Math.round(evt.clientY)};
   return {x: Math.round((evt.clientX - r.left) * 900 / r.width), y: Math.round((evt.clientY - r.top) * 560 / r.height)};
 }
+function hint(t){ var h = document.getElementById('editorHint'); if (h) h.textContent = t; }
 function buildStatic(){
-  // kartu simbol
   var cards = document.getElementById('symbolCards');
   cards.innerHTML = SYMBOLS.map(function(s){
     return '<div class="card"><div class="sym">' + esc(s.label.split(' ')[0]) + '</div><h4>' + esc(s.label) + '</h4><p>' + esc(s.desc) + '</p><p>' + esc(s.ex) + '</p></div>';
   }).join('');
-  // palet
   var pal = document.getElementById('palette');
   pal.innerHTML = SYMBOLS.map(function(s){
     return '<button class="btn secondary" data-type="' + s.type + '" onclick="selectType(\'' + s.type + '\')">' + esc(s.label) + '</button>';
   }).join('');
-  // contoh preset
   var grid = document.getElementById('presetGrid');
   grid.innerHTML = Object.keys(PRESETS).map(function(k){
     var p = PRESETS[k];
@@ -395,52 +533,140 @@ function buildStatic(){
       + '<button class="btn small" onclick="showPreset(\'' + k + '\')">Tampilkan di Gambar →</button></div>';
   }).join('');
   setWireKind('power');
-  document.querySelector('#palette .btn[data-type="km"]').classList.add('sel');
+}
+function closestEl(el, test, stopEl){
+  while (el && el !== stopEl){
+    if (test(el)) return el;
+    el = el.parentNode;
+  }
+  return null;
 }
 if (typeof document !== 'undefined'){
   document.querySelectorAll('nav button').forEach(function(b){
     b.addEventListener('click', function(){ showTab(b.dataset.tab); });
   });
+  document.addEventListener('keydown', function(evt){
+    if (evt.key === 'Escape'){ state.pendingType = null; finishWire(); hint('Mode Pindah — seret komponen untuk pindah.'); }
+    else if ((evt.ctrlKey || evt.metaKey) && (evt.key === 'z' || evt.key === 'Z')){ evt.preventDefault(); undo(); }
+    else if (evt.key === 'Delete' || evt.key === 'Backspace'){
+      if (state.selectedWireId) deleteSelectedWire();
+      else if (state.selectedId) deleteSelected();
+    }
+  });
   var svgEl = document.getElementById('canvas');
-  var dragId = null, dragOff = null;
+  var dragId = null, dragOff = null, dragStart = null, dragMoved = false;
+  function updateDragVisual(c){
+    var g = svgEl.querySelector('.comp[data-id="' + c.id + '"]');
+    if (g) g.setAttribute('transform', 'translate(' + c.x + ',' + c.y + ')');
+    state.wires.forEach(function(w){
+      if (w.from !== c.id && w.to !== c.id) return;
+      var e = wireEndpoints(w); if (!e) return;
+      var lines = svgEl.querySelectorAll('line[data-wire="' + w.id + '"]');
+      for (var i = 0; i < lines.length; i++){
+        lines[i].setAttribute('x1', e.x1); lines[i].setAttribute('y1', e.y1);
+        lines[i].setAttribute('x2', e.x2); lines[i].setAttribute('y2', e.y2);
+      }
+    });
+  }
+  function endDrag(){
+    if (!dragId) return;
+    var c = compById(dragId);
+    if (dragMoved && c){ renderDiagram(); hint('Komponen dipindah ke (' + c.x + ', ' + c.y + '). Kabel yang nempel ikut.'); }
+    else if (undoStack.length){ undoStack.pop(); }
+    dragId = null; dragOff = null; dragStart = null; dragMoved = false;
+  }
   svgEl.addEventListener('pointerdown', function(evt){
     var pt = svgPoint(evt);
-    var g = evt.target.closest ? evt.target.closest('.comp') : null;
-    if (g){
-      state.selectedId = g.dataset.id;
-      var c = state.components.filter(function(x){ return x.id === state.selectedId; })[0];
-      dragId = state.selectedId; dragOff = {x: pt.x - c.x, y: pt.y - c.y};
-      renderDiagram();
+    if (state.mode === 'wire'){
+      var term = nearestTerminal(pt, 30);
+      if (!term){ hint('Klik titik terminal (bulat kuning di ujung komponen) — bukan sembarang tempat.'); return; }
+      if (!state.wireStart){
+        state.wireStart = term; renderDiagram();
+        hint('Titik 1: ' + term.label + ' (' + term.term + ') — klik terminal komponen lain.');
+        return;
+      }
+      if (term.compId === state.wireStart.compId){
+        hint('Pilih terminal komponen lain — kabel harus antar 2 komponen berbeda.');
+        return;
+      }
+      pushUndo();
+      var w = addWire(state.wireStart.compId, state.wireStart.term, term.compId, term.term, state.wireKind);
+      var fromLabel = state.wireStart.label;
+      state.wireStart = null;
+      if (w){ renderDiagram(); hint('Kabel ditambahkan: ' + fromLabel + ' → ' + term.label + '. Klik 2 terminal lagi untuk kabel berikutnya, atau Selesai kabel.'); }
+      else { undoStack.pop(); hint('Kabel itu sudah ada — pilih pasangan terminal lain.'); }
       return;
     }
-    if (state.mode === 'add'){
-      addComponent(state.selectedType, Math.max(0, pt.x - 45), Math.max(0, pt.y - 25));
-    } else if (state.mode === 'wire'){
-      if (!state.wireStart){ state.wireStart = pt; document.getElementById('editorHint').textContent = 'Titik 1 dicatat (' + pt.x + ',' + pt.y + ') — klik titik 2.'; }
-      else { addWire(state.wireStart.x, state.wireStart.y, pt.x, pt.y, state.wireKind); state.wireStart = null;
-        document.getElementById('editorHint').textContent = 'Kabel ditambahkan. Klik 2 titik lagi untuk kabel berikutnya.'; }
+    /* Mode Pindah: klik kabel dulu, lalu komponen, lalu kanvas kosong. */
+    var wireEl = closestEl(evt.target, function(el){ return el.dataset && el.dataset.wire; }, svgEl);
+    if (wireEl){
+      state.selectedWireId = wireEl.dataset.wire; state.selectedId = null;
+      renderDiagram(); hint('Kabel dipilih — tekan Hapus kabel untuk menghapus, atau Undo.');
+      return;
+    }
+    var g = closestEl(evt.target, function(el){ return el.classList && el.classList.contains('comp'); }, svgEl);
+    if (g){
+      state.selectedId = g.dataset.id; state.selectedWireId = null;
+      svgEl.querySelectorAll('.comp').forEach(function(el){ el.classList.toggle('sel', el.dataset.id === state.selectedId); });
+      svgEl.querySelectorAll('line.wire-power, line.wire-control, line.wire-signal').forEach(function(el){ el.classList.remove('sel'); });
+      var c = compById(state.selectedId);
+      if (c){
+        dragId = c.id; dragOff = {x: pt.x - c.x, y: pt.y - c.y};
+        dragStart = {x: c.x, y: c.y}; dragMoved = false;
+        pushUndo();
+        try { if (svgEl.setPointerCapture) svgEl.setPointerCapture(evt.pointerId); } catch (e) {}
+        if (evt.preventDefault) evt.preventDefault();
+      }
+      return;
+    }
+    /* Kanvas kosong di mode Pindah. */
+    state.selectedId = null; state.selectedWireId = null;
+    if (state.pendingType){
+      pushUndo();
+      var nc = addComponent(state.pendingType, pt.x - 45, pt.y - 25);
+      state.pendingType = null;
+      document.querySelectorAll('#palette .btn').forEach(function(b){ b.classList.remove('sel'); });
+      if (nc) hint('Komponen ditambah di (' + nc.x + ', ' + nc.y + '). Pilih lagi di palet untuk tambah, atau seret untuk pindah.');
+      renderDiagram();
+    } else {
+      renderDiagram();
+      hint('Mode Pindah — seret komponen untuk pindah. Pilih komponen di palet untuk menaruh.');
     }
   });
   svgEl.addEventListener('pointermove', function(evt){
     if (!dragId) return;
     var pt = svgPoint(evt);
-    var c = state.components.filter(function(x){ return x.id === dragId; })[0];
-    if (c){ c.x = Math.max(0, Math.min(810, pt.x - dragOff.x)); c.y = Math.max(0, Math.min(500, pt.y - dragOff.y)); renderDiagram(); }
+    var c = compById(dragId); if (!c) return;
+    var nx = snap(clamp(pt.x - dragOff.x, 0, 810)), ny = snap(clamp(pt.y - dragOff.y, 0, 500));
+    if (nx !== c.x || ny !== c.y){
+      c.x = nx; c.y = ny; dragMoved = true;
+      updateDragVisual(c);
+    }
   });
-  svgEl.addEventListener('pointerup', function(){ dragId = null; });
+  svgEl.addEventListener('pointerup', endDrag);
+  svgEl.addEventListener('pointercancel', endDrag);
   buildStatic();
   renderDiagram();
   updateDol();
 }
 if (typeof window !== 'undefined'){
   window.WIRING = {SYMBOLS:SYMBOLS, PRESETS:PRESETS, state:state,
-    addComponent:addComponent, addWire:addWire, clearDiagram:clearDiagram, loadPreset:loadPreset,
-    hasComponent:hasComponent, countComponent:countComponent,
+    addComponent:addComponent, addWire:addWire, moveComponent:moveComponent,
+    deleteWire:deleteWire, deleteSelectedWire:deleteSelectedWire, deleteSelected:deleteSelected,
+    deleteAllWires:deleteAllWires, clearDiagram:clearDiagram, clearDiagramUI:clearDiagramUI,
+    loadPreset:loadPreset, hasComponent:hasComponent, countComponent:countComponent,
+    wireEndpoints:wireEndpoints, nearestTerminal:nearestTerminal, terminalsOf:terminalsOf,
+    termPos:termPos, compById:compById, snap:snap, pushUndo:pushUndo, undo:undo,
+    setMode:setMode, finishWire:finishWire, selectType:selectType,
     dolStart:dolStart, dolStop:dolStop, dolTrip:dolTrip, dolReset:dolReset};
-  window.showTab = showTab; window.setMode = setMode; window.setWireKind = setWireKind;
-  window.selectType = selectType; window.deleteSelected = deleteSelected; window.downloadSVG = downloadSVG;
-  window.showPreset = showPreset; window.dolStart = dolStart; window.dolStop = dolStop;
-  window.dolTrip = dolTrip; window.dolReset = dolReset; window.clearDiagram = clearDiagram;
+  window.showTab = showTab; window.setMode = setMode; window.finishWire = finishWire;
+  window.setWireKind = setWireKind; window.selectType = selectType;
+  window.deleteSelected = deleteSelected; window.deleteSelectedWire = deleteSelectedWire;
+  window.deleteAllWires = deleteAllWires; window.clearDiagramUI = clearDiagramUI;
+  window.clearDiagram = clearDiagram; window.downloadSVG = downloadSVG;
+  window.showPreset = showPreset; window.undo = undo;
+  window.dolStart = dolStart; window.dolStop = dolStop;
+  window.dolTrip = dolTrip; window.dolReset = dolReset;
 }
 </script>
 </body>
