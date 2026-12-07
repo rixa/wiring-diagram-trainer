@@ -4,6 +4,13 @@ Aplikasi web untuk belajar **baca & gambar wiring diagram panel listrik**: simbo
 
 **Live demo:** https://rixa.github.io/wiring-diagram-trainer/
 
+## v1.3 — simulasi bebas + simbol IEC
+
+- **Simulasi bebas (bukan cuma DOL):** simulasi ngikutin apa yang ada di kanvas — DOL, Star-Delta (star 5 detik lalu pindah delta), Forward-Reverse (tombol FWD/REV, putaran motor kebalik), atau PLC+VFD. Diagram manual yang digambar tangan bisa jalan asal ada Motor + Kontaktor + START. Kalau belum lengkap, status menyebut yang kurang (mis. "Belum bisa jalan: kurang Motor").
+- **Cek rangkaian:** di bawah simulasi ada daftar centang/silang MCB, START, STOP, Kontaktor, TOR, Motor + rantai power (MCB → KM → TOR → Motor) dan rantai kontrol (START/STOP → KM) tersambung atau belum.
+- **Simbol IEC:** tiap komponen digambar simbol listrik standar (MCB = saklar, kontaktor = kumparan + kontak NO, TOR = gelombang thermal, START/STOP = tombol + kontak NO/NC, timer = jam, VFD = gelombang sinus, PLC = kotak Q) — beda bentuk sekilas, bukan kotak polos. Kartu Belajar pakai simbol yang sama dengan kanvas.
+- Motor kelihatan jalan di kanvas (berputar + kontaktor hijau) saat RUN; STOP/Trip matikan.
+
 ## v1.2 — kabel siku & titik terminal besar
 
 - Semua kabel bersiku (orthogonal): hanya ruas horizontal/vertikal, tidak ada diagonal.
@@ -21,7 +28,7 @@ Aplikasi web untuk belajar **baca & gambar wiring diagram panel listrik**: simbo
   2. **Star-Delta** — 3 kontaktor (K1 utama, K2 star, K3 delta) + timer 5 detik.
   3. **Forward-Reverse** — 2 kontaktor + interlock, membalik 2 fasa.
   4. **PLC + VFD** — Q0.0 PLC → DI0 VFD (RUN), AQ 0–10 V → AI0 VFD (kecepatan), VFD → motor.
-- **Simulasi DOL** — muat preset DOL, tekan START → kontaktor nutup, motor berputar, lampu RUN nyala. STOP → mati. Trip Overload → kontaktor lepas + FAULT, START ditolak sampai RESET.
+- **Simulasi bebas** — tekan START di diagram apa saja (preset atau gambar sendiri) → kontaktor nutup, motor berputar, lampu RUN nyala. STOP → mati. Trip Overload → kontaktor lepas + FAULT, START ditolak sampai RESET.
 
 ## Model
 
@@ -35,7 +42,7 @@ Cukup buka `index.html` di browser — tidak perlu server, tidak ada dependensi,
 
 ## Tes
 
-`node test-wiring.js` — smoke test jsdom: file tunggal & ringan, simbol lengkap, tiap preset berisi komponen wajibnya, editor tambah/hapus komponen & kabel, simulasi DOL START/STOP/trip/RESET.
+`node test-wiring.js` — smoke test jsdom: file tunggal & ringan, simbol lengkap, tiap preset berisi komponen wajibnya, editor tambah/hapus komponen & kabel, simulasi bebas (manual/DOL/Star-Delta/Fwd-Rev/PLC+VFD) START/STOP/trip/RESET, cek rangkaian, simbol IEC.
 
 ## Catatan
 

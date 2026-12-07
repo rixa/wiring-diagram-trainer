@@ -65,6 +65,12 @@
   #canvas .termstub{stroke:#8fa8bf;stroke-width:2;pointer-events:none}
   .rotor{transform-box:fill-box;transform-origin:center}
   .running .rotor{animation:spin linear infinite;animation-duration:.6s}
+  .rev .rotor{animation-direction:reverse}
+  .comp.run-glow .box{stroke:var(--green);stroke-width:3}
+  #circuitCheck{list-style:none;margin:8px 0;padding:0;font-size:13.5px}
+  #circuitCheck li.ok{color:var(--green)}
+  #circuitCheck li.miss{color:var(--red)}
+  .card .sym svg{width:90px;height:70px;display:block}
   @keyframes spin{to{transform:rotate(360deg)}}
   .lamp-on{fill:var(--green)}
   .presetgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin:14px 0}
@@ -122,16 +128,20 @@
   </div>
   <p class="muted" id="canvasInfo" style="font-size:13px">Diagram kosong. Muat contoh di tab Contoh, atau gambar sendiri.</p>
 
-  <h3>Simulasi DOL — coba di diagram DOL</h3>
-  <p class="muted">Muat preset DOL dulu (tab Contoh → DOL Starter → Tampilkan di Gambar), lalu tekan START di sini.</p>
+  <h3>Simulasi — coba di diagram apa saja</h3>
+  <p class="muted">Bangun rangkaian lalu tekan START. Simulasinya ngikutin apa yang ada di kanvas: DOL, Star-Delta, Forward-Reverse, atau PLC+VFD.</p>
+  <p class="muted" id="simType">Jenis rangkaian: — (gambar dulu, atau muat contoh)</p>
+  <ul id="circuitCheck"></ul>
   <div class="toolbar">
     <button class="btn green" onclick="dolStart()">▶ START</button>
+    <button class="btn green" onclick="simFwd()">▶ FWD</button>
+    <button class="btn green" onclick="simRev()">◀ REV</button>
     <button class="btn red" onclick="dolStop()">■ STOP</button>
     <button class="btn secondary" onclick="dolTrip()">⚠ Trip Overload</button>
     <button class="btn secondary" onclick="dolReset()">RESET</button>
     <span>Status: <span id="dolStatus" class="status stop">STOP</span></span>
   </div>
-  <p class="muted" id="dolNote" style="font-size:13.5px">Motor diam. Kontaktor KM1 terbuka, lampu RUN mati.</p>
+  <p class="muted" id="dolNote" style="font-size:13.5px">Motor diam. Bangun rangkaian DOL lalu tekan START.</p>
 </section>
 
 <!-- ============ CONTOH ============ -->
@@ -258,7 +268,10 @@ var PRESETS = {
    Terminal: 'in' = (x, y+25), 'out' = (x+90, y+25). */
 var state = {mode:'move', wireKind:'power', selectedType:null, pendingType:null,
   selectedId:null, selectedWireId:null, preset:null,
-  components:[], wires:[], nextId:1, wireStart:null, previewPt:null, dol:{running:false, fault:false}};
+  components:[], wires:[], nextId:1, wireStart:null, previewPt:null, dol:{running:false, fault:false},
+  sim:{mode:null, direction:'fwd', stage:null}};
+var simTimer = null;
+function clearSimTimer(){ if (simTimer){ if (typeof clearTimeout !== 'undefined') clearTimeout(simTimer); simTimer = null; } }
 var undoStack = [];
 
 function snap(v){ return Math.round(v / 20) * 20; }
@@ -392,6 +405,8 @@ function clearDiagram(){
   state.components = []; state.wires = []; state.selectedId = null; state.selectedWireId = null;
   state.preset = null; state.wireStart = null;
   state.dol = {running:false, fault:false};
+  state.sim = {mode:null, direction:'fwd', stage:null};
+  clearSimTimer();
   if (typeof document !== 'undefined'){ renderDiagram(); updateDol(); }
 }
 function clearDiagramUI(){ pushUndo(); clearDiagram(); }
@@ -416,36 +431,168 @@ function loadPreset(name){
 function hasComponent(type){ return state.components.some(function(c){return c.type===type;}); }
 function countComponent(type){ return state.components.filter(function(c){return c.type===type;}).length; }
 
-/* ===== Simulasi DOL ===== */
-function dolStart(){
-  if (state.preset !== 'dol'){ if (typeof document !== 'undefined') document.getElementById('dolNote').textContent = 'Muat preset DOL dulu di tab Contoh.'; return false; }
-  if (state.dol.fault) return false;
+/* ===== Simulasi BEBAS — ngikutin apa yang ada di kanvas, bukan preset =====
+   Jenis dideteksi dari komponen: PLC+VFD > Star-Delta (KM>=3 + Timer) >
+   Forward-Reverse (KM>=2 + START>=2) > DOL (Motor + KM + START). */
+function adjacency(){
+  var adj = {};
+  state.components.forEach(function(c){ adj[c.id] = []; });
+  state.wires.forEach(function(w){
+    if (adj[w.from] && adj[w.to]){ adj[w.from].push(w.to); adj[w.to].push(w.from); }
+  });
+  return adj;
+}
+function reachable(aId, bId){
+  if (!aId || !bId) return false;
+  if (aId === bId) return true;
+  var adj = adjacency(), seen = {}, q = [aId];
+  seen[aId] = true;
+  while (q.length){
+    var cur = q.shift();
+    if (cur === bId) return true;
+    (adj[cur] || []).forEach(function(n){ if (!seen[n]){ seen[n] = true; q.push(n); } });
+  }
+  return false;
+}
+function firstOf(type){ return state.components.filter(function(c){ return c.type === type; })[0] || null; }
+function detectCircuit(){
+  var motor = hasComponent('motor'), kmN = countComponent('km'), startN = countComponent('start');
+  var type = 'dol', label = 'DOL — Motor + Kontaktor + START';
+  if (motor && hasComponent('plc') && hasComponent('vfd')){ type = 'plcvfd'; label = 'PLC + VFD'; }
+  else if (motor && kmN >= 3 && hasComponent('timer')){ type = 'stardelta'; label = 'Star-Delta'; }
+  else if (motor && kmN >= 2 && startN >= 2){ type = 'fwdrev'; label = 'Forward-Reverse'; }
+  var req = [];
+  if (type === 'plcvfd') req = [['plc', 'PLC', 1], ['vfd', 'VFD', 1], ['motor', 'Motor', 1]];
+  else if (type === 'stardelta') req = [['motor', 'Motor', 1], ['km', 'Kontaktor K1/K2/K3', 3], ['timer', 'Timer', 1], ['start', 'START', 1]];
+  else if (type === 'fwdrev') req = [['motor', 'Motor', 1], ['km', 'Kontaktor Fwd/Rev', 2], ['start', 'Tombol FWD/REV', 2]];
+  else req = [['motor', 'Motor', 1], ['km', 'Kontaktor', 1], ['start', 'START', 1]];
+  var missing = [];
+  req.forEach(function(r){
+    if (countComponent(r[0]) < r[2]) missing.push(r[1]);
+  });
+  return {type:type, label:label, missing:missing, req:req};
+}
+/* Cek rangkaian: 6 baris komponen + rantai kabel power/kontrol. */
+function checkCircuit(){
+  var det = detectCircuit();
+  var rows = [
+    {key:'mcb', label:'MCB', present: hasComponent('mcb3') || hasComponent('mcb1'), required:false},
+    {key:'start', label:'START', present: hasComponent('start'), required:true},
+    {key:'stop', label:'STOP', present: hasComponent('stop'), required:false},
+    {key:'km', label:'Kontaktor', present: hasComponent('km'), required:true},
+    {key:'tor', label:'Overload / TOR', present: hasComponent('tor'), required:false},
+    {key:'motor', label:'Motor', present: hasComponent('motor'), required:true}
+  ];
+  var mcb = firstOf('mcb3') || firstOf('mcb1'), km = firstOf('km'), tor = firstOf('tor'),
+      mot = firstOf('motor'), st = firstOf('start'), sp = firstOf('stop');
+  var powerChain = !!(mcb && km && tor && mot && reachable(mcb.id, km.id) && reachable(km.id, tor.id) && reachable(tor.id, mot.id));
+  var controlChain = !!(km && ((st && reachable(st.id, km.id)) || (sp && reachable(sp.id, km.id))));
+  return {type:det.type, label:det.label, missing:det.missing, rows:rows, powerChain:powerChain, controlChain:controlChain};
+}
+function updateCircuitCheck(){
+  var el = (typeof document !== 'undefined') ? document.getElementById('circuitCheck') : null;
+  var ty = (typeof document !== 'undefined') ? document.getElementById('simType') : null;
+  var chk = checkCircuit();
+  if (ty) ty.textContent = 'Jenis rangkaian: ' + chk.label + (chk.missing.length ? ' — kurang: ' + chk.missing.join(', ') : ' — lengkap, siap jalan.');
+  if (!el) return;
+  var html = chk.rows.map(function(r){
+    return '<li class="' + (r.present ? 'ok' : 'miss') + '">' + (r.present ? '✓ ' : '✗ ') + r.label + (r.present ? ' — ada' : (r.required ? ' — kurang (wajib)' : ' — kurang (disarankan)')) + '</li>';
+  }).join('');
+  html += '<li class="' + (chk.powerChain ? 'ok' : 'miss') + '">' + (chk.powerChain ? '✓' : '✗') + ' Rantai power MCB → KM → TOR → Motor ' + (chk.powerChain ? 'tersambung' : 'belum tersambung') + '</li>';
+  html += '<li class="' + (chk.controlChain ? 'ok' : 'miss') + '">' + (chk.controlChain ? '✓' : '✗') + ' Rantai kontrol START/STOP → KM ' + (chk.controlChain ? 'tersambung' : 'belum tersambung') + '</li>';
+  el.innerHTML = html;
+}
+function advanceSim(){
+  if (state.sim.mode === 'stardelta' && state.sim.stage === 'star' && state.dol.running){
+    state.sim.stage = 'delta';
+    if (typeof document !== 'undefined'){ renderDiagram(); updateDol(); }
+    return true;
+  }
+  return false;
+}
+function dolStart(dir){
+  if (state.dol.fault){
+    if (typeof document !== 'undefined'){ var n0 = document.getElementById('dolNote'); if (n0) n0.textContent = 'Masih FAULT — tekan RESET dulu baru START.'; }
+    return false;
+  }
+  if (dir === 'fwd' || dir === 'rev') state.sim.direction = dir;
+  var chk = checkCircuit();
+  if (chk.missing.length){
+    if (typeof document !== 'undefined'){
+      var n = document.getElementById('dolNote');
+      if (n) n.textContent = 'Belum bisa jalan: kurang ' + chk.missing.join(', ') + '.';
+      updateCircuitCheck();
+    }
+    return false;
+  }
+  state.sim.mode = chk.type;
   state.dol.running = true;
+  state.sim.stage = (chk.type === 'stardelta') ? 'star' : null;
+  clearSimTimer();
+  if (chk.type === 'stardelta' && typeof setTimeout !== 'undefined'){
+    simTimer = setTimeout(function(){
+      if (state.dol.running && state.sim.mode === 'stardelta') advanceSim();
+    }, 5000);
+  }
   if (typeof document !== 'undefined'){ renderDiagram(); updateDol(); }
   return true;
 }
+function simFwd(){ return dolStart('fwd'); }
+function simRev(){ return dolStart('rev'); }
 function dolStop(){
-  state.dol.running = false;
+  clearSimTimer();
+  state.dol.running = false; state.sim.stage = null;
   if (typeof document !== 'undefined'){ renderDiagram(); updateDol(); }
   return true;
 }
 function dolTrip(){
-  if (state.preset !== 'dol') return false;
-  state.dol.running = false; state.dol.fault = true;
+  if (state.dol.fault) return false;
+  clearSimTimer();
+  state.dol.running = false; state.dol.fault = true; state.sim.stage = null;
   if (typeof document !== 'undefined'){ renderDiagram(); updateDol(); }
   return true;
 }
 function dolReset(){
-  state.dol.fault = false; state.dol.running = false;
+  clearSimTimer();
+  state.dol.fault = false; state.dol.running = false; state.sim.stage = null;
   if (typeof document !== 'undefined'){ renderDiagram(); updateDol(); }
   return true;
 }
 
 /* ===== Render SVG ===== */
 function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
+/* Simbol listrik standar (IEC, sederhana) — tiap komponen beda bentuknya sekilas.
+   Digambar di atas kotak latar supaya tetap gampang diklik/diseret. */
+function symbolArt(type){
+  var s = 'stroke="#e8eef4" stroke-width="2" fill="none" stroke-linecap="round"';
+  var f = 'fill="#e8eef4" stroke="none"';
+  if (type === 'mcb3') return '<line x1="15" y1="10" x2="75" y2="10" ' + s + '/>'
+    + [25, 45, 65].map(function(x){ return '<line x1="' + x + '" y1="38" x2="' + x + '" y2="20" ' + s + '/><line x1="' + x + '" y1="20" x2="' + (x + 8) + '" y2="10" ' + s + '/>'; }).join('');
+  if (type === 'mcb1') return '<line x1="45" y1="38" x2="45" y2="20" ' + s + '/><line x1="45" y1="20" x2="57" y2="10" ' + s + '/><circle cx="45" cy="38" r="2" ' + f + '/>';
+  if (type === 'km') return '<rect x="12" y="12" width="18" height="20" ' + s + '/><line x1="12" y1="18" x2="30" y2="18" ' + s + '/><line x1="12" y1="26" x2="30" y2="26" ' + s + '/>'
+    + '<line x1="42" y1="22" x2="56" y2="22" ' + s + '/><line x1="66" y1="22" x2="80" y2="22" ' + s + '/><line x1="42" y1="32" x2="56" y2="32" ' + s + '/><line x1="66" y1="32" x2="80" y2="32" ' + s + '/>';
+  if (type === 'tor') return '<path d="M18 30 q5 -10 10 0 t10 0 t10 0 t10 0 t10 0" ' + s + '/>'
+    + '<line x1="20" y1="14" x2="70" y2="14" ' + s + '/><line x1="58" y1="8" x2="68" y2="20" ' + s + '/>';
+  if (type === 'start') return '<circle cx="45" cy="16" r="9" fill="#2ee66b" stroke="#0b0f14" stroke-width="2"/>'
+    + '<line x1="30" y1="36" x2="42" y2="36" ' + s + '/><line x1="48" y1="36" x2="60" y2="36" ' + s + '/><line x1="36" y1="30" x2="36" y2="42" ' + s + '/><line x1="54" y1="30" x2="54" y2="42" ' + s + '/>';
+  if (type === 'stop') return '<circle cx="45" cy="16" r="9" fill="#ff5252" stroke="#0b0f14" stroke-width="2"/>'
+    + '<line x1="30" y1="36" x2="60" y2="36" ' + s + '/><line x1="48" y1="30" x2="58" y2="42" ' + s + '/>';
+  if (type === 'relay') return '<rect x="12" y="14" width="20" height="16" ' + s + '/><circle cx="22" cy="22" r="4" ' + s + '/>'
+    + '<line x1="44" y1="22" x2="56" y2="22" ' + s + '/><line x1="64" y1="22" x2="78" y2="22" ' + s + '/>';
+  if (type === 'timer') return '<circle cx="32" cy="24" r="11" ' + s + '/><line x1="32" y1="24" x2="32" y2="15" ' + s + '/><line x1="32" y1="24" x2="39" y2="27" ' + s + '/>'
+    + '<line x1="52" y1="24" x2="64" y2="24" ' + s + '/><line x1="72" y1="24" x2="82" y2="24" ' + s + '/>';
+  if (type === 'lamp') return '<line x1="36" y1="16" x2="54" y2="34" ' + s + '/><line x1="54" y1="16" x2="36" y2="34" ' + s + '/>'
+    + '<line x1="45" y1="2" x2="45" y2="7" ' + s + '/><line x1="45" y1="43" x2="45" y2="48" ' + s + '/>';
+  if (type === 'motor') return '<text x="45" y="43" font-size="10" text-anchor="middle" fill="#2ee66b" stroke="none" font-weight="700">M</text>';
+  if (type === 'terminal') return '<rect x="15" y="14" width="60" height="22" ' + s + '/>'
+    + [27, 45, 63].map(function(x){ return '<circle cx="' + x + '" cy="25" r="3" ' + s + '/>'; }).join('');
+  if (type === 'vfd') return '<path d="M14 30 q6 -12 12 0 t12 0 t12 0 t12 0" ' + s + '/><text x="45" y="13" font-size="9" text-anchor="middle" fill="#ffb020" stroke="none">~ Hz</text>';
+  if (type === 'plc') return '<rect x="12" y="10" width="66" height="30" stroke-dasharray="4 3" ' + s + '/><text x="38" y="30" font-size="13" text-anchor="middle" fill="#e8eef4" stroke="none" font-weight="700">Q</text><circle cx="70" cy="25" r="3" fill="#2ee66b" stroke="none"/>';
+  return '';
+}
 function compSVG(c){
   var sel = state.selectedId === c.id ? ' sel' : '';
-  var run = state.dol.running && state.preset === 'dol';
+  var run = state.dol.running;
   var inner = '';
   if (c.type === 'motor'){
     inner = '<circle class="box" cx="45" cy="25" r="22" fill="#1a222c" stroke="#8fa8bf" stroke-width="2"/>'
@@ -464,6 +611,7 @@ function compSVG(c){
     var fill = c.type === 'start' ? '#128a3e' : c.type === 'stop' ? '#b3261e' : '#222e3a';
     inner = '<rect class="box" x="5" y="5" width="80" height="40" rx="6" fill="' + fill + '" stroke="#8fa8bf" stroke-width="2"/>';
   }
+  inner += symbolArt(c.type);
   /* Terminal selalu kelihatan (bukan cuma di Mode Kabel): bulat kuning besar r=9 + label IN/OUT.
      Motor/lampu bentuknya lingkaran — tambah garis pendek dari terminal ke badan lingkaran
      supaya kabel terlihat nyambung, bukan berhenti di udara. */
@@ -477,7 +625,7 @@ function compSVG(c){
     + '<circle class="term' + (start && start.compId === c.id && start.term === 'out' ? ' start' : '') + '" cx="90" cy="25" r="9"/>'
     + '<text class="termlabel" x="0" y="12" text-anchor="middle">IN</text>'
     + '<text class="termlabel" x="90" y="12" text-anchor="middle">OUT</text>';
-  return '<g class="comp' + sel + (c.type==='motor' && run ? ' running' : '') + '" data-id="' + c.id + '" transform="translate(' + c.x + ',' + c.y + ')">'
+  return '<g class="comp' + sel + (c.type==='motor' && run ? ' running' : '') + (c.type==='motor' && run && state.sim.direction === 'rev' ? ' rev' : '') + (run && c.type==='km' ? ' run-glow' : '') + '" data-id="' + c.id + '" transform="translate(' + c.x + ',' + c.y + ')">'
     + inner + '<text x="45" y="62" font-size="12" text-anchor="middle">' + esc(c.label) + '</text></g>';
 }
 function renderDiagram(){
@@ -495,6 +643,7 @@ function renderDiagram(){
   }
   state.components.forEach(function(c){ s += compSVG(c); });
   svg.innerHTML = s;
+  updateCircuitCheck();
   var info = document.getElementById('canvasInfo');
   if(info) info.textContent = state.preset
     ? 'Preset: ' + PRESETS[state.preset].name + ' — ' + state.components.length + ' komponen, ' + state.wires.length + ' kabel.'
@@ -503,12 +652,20 @@ function renderDiagram(){
 function updateDol(){
   var st = document.getElementById('dolStatus'), note = document.getElementById('dolNote');
   if(!st) return;
+  updateCircuitCheck();
   if (state.dol.fault){ st.textContent = 'FAULT — Overload trip'; st.className = 'status fault';
-    note.textContent = 'TOR trip: kontaktor KM1 lepas, motor mati, lampu FAULT nyala. Cek beban motor, lalu RESET.'; }
-  else if (state.dol.running){ st.textContent = 'RUN'; st.className = 'status run';
-    note.textContent = 'Motor jalan. KM1 nutup, lampu RUN nyala.'; }
+    note.textContent = 'TOR trip: kontaktor lepas, motor mati, lampu FAULT nyala. Cek beban motor, lalu RESET.'; }
+  else if (state.dol.running){
+    st.className = 'status run';
+    if (state.sim.mode === 'stardelta' && state.sim.stage === 'delta'){ st.textContent = 'RUN — Delta'; note.textContent = 'Star-Delta: timer habis, pindah ke delta — tenaga penuh.'; }
+    else if (state.sim.mode === 'stardelta'){ st.textContent = 'RUN — Star'; note.textContent = 'Star-Delta: jalan di star dulu (arus kecil), 5 detik lagi pindah delta.'; }
+    else if (state.sim.mode === 'plcvfd'){ st.textContent = 'RUN via VFD'; note.textContent = 'Motor jalan lewat VFD. PLC kasih perintah RUN, VFD atur kecepatan.'; }
+    else if (state.sim.direction === 'rev'){ st.textContent = 'RUN — REV'; note.textContent = 'Motor jalan arah balik (reverse). Kontaktor REV nutup.'; }
+    else if (state.sim.mode === 'fwdrev'){ st.textContent = 'RUN — FWD'; note.textContent = 'Motor jalan arah maju (forward). Kontaktor FWD nutup.'; }
+    else { st.textContent = 'RUN'; note.textContent = 'Motor jalan. Kontaktor nutup, lampu RUN nyala.'; }
+  }
   else { st.textContent = 'STOP'; st.className = 'status stop';
-    note.textContent = 'Motor diam. Kontaktor KM1 terbuka, lampu RUN mati.'; }
+    note.textContent = 'Motor diam. Bangun rangkaian lalu tekan START.'; }
 }
 
 /* ===== UI actions ===== */
@@ -566,7 +723,7 @@ function hint(t){ var h = document.getElementById('editorHint'); if (h) h.textCo
 function buildStatic(){
   var cards = document.getElementById('symbolCards');
   cards.innerHTML = SYMBOLS.map(function(s){
-    return '<div class="card"><div class="sym">' + esc(s.label.split(' ')[0]) + '</div><h4>' + esc(s.label) + '</h4><p>' + esc(s.desc) + '</p><p>' + esc(s.ex) + '</p></div>';
+    return '<div class="card"><div class="sym"><svg viewBox="0 0 90 70" width="90" height="70">' + compSVG({id:'card-' + s.type, type:s.type, label:s.label, x:0, y:0}) + '</svg></div><h4>' + esc(s.label) + '</h4><p>' + esc(s.desc) + '</p><p>' + esc(s.ex) + '</p></div>';
   }).join('');
   var pal = document.getElementById('palette');
   pal.innerHTML = SYMBOLS.map(function(s){
@@ -739,7 +896,10 @@ if (typeof window !== 'undefined'){
     nearestTerminal:nearestTerminal, terminalsOf:terminalsOf, overlapsAny:overlapsAny,
     termPos:termPos, compById:compById, snap:snap, pushUndo:pushUndo, undo:undo,
     setMode:setMode, toggleWireMode:toggleWireMode, finishWire:finishWire, selectType:selectType,
-    dolStart:dolStart, dolStop:dolStop, dolTrip:dolTrip, dolReset:dolReset};
+    dolStart:dolStart, dolStop:dolStop, dolTrip:dolTrip, dolReset:dolReset,
+    simFwd:simFwd, simRev:simRev, advanceSim:advanceSim, detectCircuit:detectCircuit,
+    checkCircuit:checkCircuit, updateCircuitCheck:updateCircuitCheck, symbolArt:symbolArt,
+    reachable:reachable, firstOf:firstOf};
   window.showTab = showTab; window.setMode = setMode; window.toggleWireMode = toggleWireMode; window.finishWire = finishWire;
   window.setWireKind = setWireKind; window.selectType = selectType;
   window.deleteSelected = deleteSelected; window.deleteSelectedWire = deleteSelectedWire;
@@ -748,6 +908,8 @@ if (typeof window !== 'undefined'){
   window.showPreset = showPreset; window.undo = undo;
   window.dolStart = dolStart; window.dolStop = dolStop;
   window.dolTrip = dolTrip; window.dolReset = dolReset;
+  window.simFwd = simFwd; window.simRev = simRev; window.advanceSim = advanceSim;
+  window.detectCircuit = detectCircuit; window.checkCircuit = checkCircuit;
 }
 </script>
 </body>
