@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wiring Diagram Trainer — Panel &amp; Motor 3 Fasa | Belajar Gambar Rangkaian</title>
+<style>
+  :root{
+    --bg:#0f1419; --panel:#1a222c; --panel2:#222e3a; --line:#33465c;
+    --text:#e8eef4; --muted:#9db2c6; --accent:#00a19a; --green:#2ee66b;
+    --amber:#ffb020; --blue:#3ea6ff; --red:#ff5252;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
+  header{background:linear-gradient(135deg,#141c26,#1d2836);border-bottom:3px solid var(--accent);padding:16px 20px}
+  header h1{margin:0;font-size:22px}
+  header h1 span{color:var(--accent)}
+  header p{margin:4px 0 0;color:var(--muted);font-size:13px}
+  nav{display:flex;gap:8px;padding:12px 20px 0;flex-wrap:wrap}
+  nav button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px 8px 0 0;padding:10px 16px;font-size:14.5px;cursor:pointer}
+  nav button.active{background:var(--panel);border-bottom:1px solid var(--panel);color:#fff;font-weight:700}
+  main{padding:20px;max-width:1150px;margin:0 auto}
+  section.tab{display:none;background:var(--panel);border:1px solid var(--line);border-radius:0 10px 10px 10px;padding:20px}
+  section.tab.active{display:block}
+  h2{margin-top:0;font-size:19px}
+  h3{color:var(--blue);margin:22px 0 8px}
+  p,li{line-height:1.55;font-size:14.5px}
+  .muted{color:var(--muted)}
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin:14px 0}
+  .card{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:14px}
+  .card h4{margin:6px 0 4px;font-size:15px}
+  .card p{margin:4px 0;font-size:13.5px;color:var(--muted)}
+  .card .sym{font-size:26px;font-weight:800;color:var(--accent)}
+  code{background:#0b0f14;padding:1px 6px;border-radius:4px;font-family:ui-monospace,Menlo,monospace;font-size:13px;color:var(--amber)}
+  .btn{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:9px 16px;font-size:14px;cursor:pointer;font-weight:600}
+  .btn.secondary{background:var(--panel2);border:1px solid var(--line);color:var(--text)}
+  .btn.green{background:#128a3e}
+  .btn.red{background:#b3261e}
+  .btn.small{padding:5px 10px;font-size:12.5px}
+  .btn.sel{outline:2px solid var(--amber)}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;align-items:center}
+  .status{font-weight:700}
+  .status.run{color:var(--green)} .status.stop{color:var(--amber)} .status.fault{color:var(--red)}
+  .note{background:#13202e;border-left:4px solid var(--blue);padding:10px 14px;border-radius:0 8px 8px 0;margin:12px 0;font-size:14px}
+  .warn{background:#2e1f10;border-left:4px solid var(--amber);padding:10px 14px;border-radius:0 8px 8px 0;margin:12px 0;font-size:14px}
+  .palette{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+  .palette .btn{font-size:13px;padding:7px 12px}
+  #canvasWrap{border:1px solid var(--line);border-radius:10px;background:#0b0f14;overflow:auto}
+  #canvas{width:100%;min-width:640px;height:560px;display:block;touch-action:none}
+  #canvas .comp{cursor:grab}
+  #canvas .comp.sel outline{stroke:var(--amber)}
+  #canvas .comp.sel{outline:none}
+  #canvas .comp.sel rect.box, #canvas .comp.sel circle.box{stroke:var(--amber);stroke-width:3}
+  #canvas text{font-family:system-ui,sans-serif;fill:#e8eef4}
+  #canvas .wire-power{stroke:#3ea6ff;stroke-width:3}
+  #canvas .wire-control{stroke:#ffb020;stroke-width:2;stroke-dasharray:6 3}
+  #canvas .wire-signal{stroke:#2ee66b;stroke-width:2}
+  .rotor{transform-box:fill-box;transform-origin:center}
+  .running .rotor{animation:spin linear infinite;animation-duration:.6s}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .lamp-on{fill:var(--green)}
+  .presetgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin:14px 0}
+  .preset{border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--panel2)}
+  .preset h4{margin:0 0 6px}
+  .preset p{font-size:13.5px;color:var(--muted)}
+  .preset ul{font-size:13px;color:var(--muted);margin:6px 0;padding-left:18px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Wiring Diagram Trainer — <span>Panel &amp; Motor 3 Fasa</span></h1>
+  <p>Belajar baca &amp; gambar wiring diagram pelan-pelan: power, kontrol, proteksi. Bukan gambar resmi pabrikan — untuk edukasi.</p>
+</header>
+<nav>
+  <button data-tab="belajar" class="active">📖 Belajar</button>
+  <button data-tab="gambar">✏️ Gambar</button>
+  <button data-tab="contoh">🏭 Contoh</button>
+</nav>
+<main>
+
+<!-- ============ BELAJAR ============ -->
+<section id="tab-belajar" class="tab active">
+  <h2>Belajar — simbol, 1 baris + 1 contoh</h2>
+  <p class="muted">Hafal bentuknya, lalu coba gambar di tab Gambar. Daya (power) = kabel tebal biru, kontrol = kuning putus-putus, sinyal = hijau.</p>
+  <div class="cards" id="symbolCards"></div>
+  <div class="note"><b>Aturan baca gambar:</b> baca dari kiri ke kanan, atas ke bawah. Jalur power dulu (MCB → kontaktor → overload → motor), baru jalur kontrol (START/STOP → coil kontaktor).</div>
+  <div class="warn"><b>Sebelum pegang panel asli:</b> matikan sumber, LOTO (kunci + tag), tes dulu pakai multimeter — tidak ada tegangan baru kerja.</div>
+  <p><a href="#" onclick="showTab('gambar');return false;">Lanjut ke Gambar →</a></p>
+</section>
+
+<!-- ============ GAMBAR ============ -->
+<section id="tab-gambar" class="tab">
+  <h2>Gambar — kanvas wiring diagram</h2>
+  <p class="muted">1) Pilih komponen di palet, klik kanvas untuk menaruh. 2) Mode Kabel: klik 2 titik untuk tarik kabel. 3) Seret komponen untuk pindah. Klik komponen untuk memilih, lalu Hapus.</p>
+  <div class="palette" id="palette"></div>
+  <div class="toolbar">
+    <button class="btn small secondary sel" id="modeAdd" onclick="setMode('add')">➕ Tambah komponen</button>
+    <button class="btn small secondary" id="modeWire" onclick="setMode('wire')">〰️ Mode Kabel</button>
+    <button class="btn small secondary" onclick="setWireKind('power')" id="wkPower">Kabel Power</button>
+    <button class="btn small secondary" onclick="setWireKind('control')" id="wkControl">Kabel Kontrol</button>
+    <button class="btn small secondary" onclick="setWireKind('signal')" id="wkSignal">Kabel Sinyal</button>
+    <button class="btn small secondary" onclick="deleteSelected()">🗑 Hapus terpilih</button>
+    <button class="btn small secondary" onclick="clearDiagram()">🧹 Bersihkan</button>
+    <button class="btn small secondary" onclick="downloadSVG()">⬇ Unduh SVG</button>
+    <span class="muted" id="editorHint">Mode: tambah komponen — pilih di palet, klik kanvas.</span>
+  </div>
+  <div id="canvasWrap">
+    <svg id="canvas" viewBox="0 0 900 560" xmlns="http://www.w3.org/2000/svg"></svg>
+  </div>
+  <p class="muted" id="canvasInfo" style="font-size:13px">Diagram kosong. Muat contoh di tab Contoh, atau gambar sendiri.</p>
+
+  <h3>Simulasi DOL — coba di diagram DOL</h3>
+  <p class="muted">Muat preset DOL dulu (tab Contoh → DOL Starter → Tampilkan di Gambar), lalu tekan START di sini.</p>
+  <div class="toolbar">
+    <button class="btn green" onclick="dolStart()">▶ START</button>
+    <button class="btn red" onclick="dolStop()">■ STOP</button>
+    <button class="btn secondary" onclick="dolTrip()">⚠ Trip Overload</button>
+    <button class="btn secondary" onclick="dolReset()">RESET</button>
+    <span>Status: <span id="dolStatus" class="status stop">STOP</span></span>
+  </div>
+  <p class="muted" id="dolNote" style="font-size:13.5px">Motor diam. Kontaktor KM1 terbuka, lampu RUN mati.</p>
+</section>
+
+<!-- ============ CONTOH ============ -->
+<section id="tab-contoh" class="tab">
+  <h2>Contoh — diagram yang sudah benar</h2>
+  <p class="muted">Klik "Tampilkan di Gambar" — diagram muncul di kanvas, bisa diedit dan disimulasikan.</p>
+  <div class="presetgrid" id="presetGrid"></div>
+  <div class="note"><b>Ingat urutan power:</b> sumber 3 fasa → MCB → kontaktor → overload (TOR) → motor. Overload selalu sesudah kontaktor, sebelum motor — jangan kebalik.</div>
+</section>
+
+</main>
+<script>
+/* ===== Data simbol & preset — pure data, bisa dites tanpa DOM ===== */
+var SYMBOLS = [
+  {type:'mcb3', label:'MCB 3P', desc:'Pemutus 3 fasa, proteksi hubung singkat.', ex:'Contoh: MCB 16 A di depan panel motor 1,5 kW.'},
+  {type:'mcb1', label:'MCB 1P', desc:'Pemutus 1 fasa, untuk jalur kontrol 220 V.', ex:'Contoh: MCB 2 A untuk rangkaian START/STOP.'},
+  {type:'km', label:'Kontaktor (KM)', desc:'Saklar magnet: coil berenergi → kontak utama nutup.', ex:'Contoh: KM1 nutup, motor dapat listrik 3 fasa.'},
+  {type:'tor', label:'Overload / TOR', desc:'Proteksi arus lebih; trip kalau motor kelebihan beban.', ex:'Contoh: arus naik ke 5 A, TOR trip, motor mati.'},
+  {type:'start', label:'START (NO, hijau)', desc:'Tombol tekan, kontak Normally Open — nutup saat ditekan.', ex:'Contoh: tekan START, coil KM1 berenergi.'},
+  {type:'stop', label:'STOP (NC, merah)', desc:'Tombol tekan, kontak Normally Closed — buka saat ditekan.', ex:'Contoh: tekan STOP, coil KM1 mati, motor berhenti.'},
+  {type:'relay', label:'Relay', desc:'Saklar kecil dari coil; untuk logika & interlock.', ex:'Contoh: relay bantu mengunci (seal-in) rangkaian.'},
+  {type:'timer', label:'Timer (T)', desc:'Kontak berubah setelah waktu tertentu.', ex:'Contoh: timer 5 detik, lalu pindah star → delta.'},
+  {type:'lamp', label:'Lampu indikator', desc:'Penanda status: hijau jalan, merah fault.', ex:'Contoh: lampu hijau nyala = motor RUN.'},
+  {type:'motor', label:'Motor 3 fasa (M)', desc:'Beban utama: 3 kumparan U-V-W, putar sesuai frekuensi.', ex:'Contoh: motor 1,5 kW, 1450 rpm, 400 V.'},
+  {type:'terminal', label:'Terminal', desc:'Titik sambung kabel di dalam panel.', ex:'Contoh: kabel dari MCB masuk terminal X1 dulu.'},
+  {type:'vfd', label:'VFD / Inverter', desc:'Pengatur kecepatan motor lewat frekuensi.', ex:'Contoh: VFD 30 Hz → motor setengah kecepatan.'},
+  {type:'plc', label:'PLC Output (Q)', desc:'Output PLC: perintah RUN/STOP ke kontaktor atau VFD.', ex:'Contoh: Q0.0 PLC → DI0 VFD = perintah jalan.'}
+];
+
+var PRESETS = {
+  dol:{name:'DOL Starter', how:'START → coil KM1 berenergi → kontak utama nutup → motor jalan langsung di tegangan penuh. STOP atau TOR trip → KM1 lepas.',
+    components:[
+      {type:'mcb3', label:'MCB 3P', x:60, y:40},
+      {type:'km', label:'KM1', x:200, y:40},
+      {type:'tor', label:'TOR', x:340, y:40},
+      {type:'motor', label:'M', x:520, y:40},
+      {type:'mcb1', label:'MCB 1P', x:60, y:260},
+      {type:'stop', label:'STOP', x:200, y:260},
+      {type:'start', label:'START', x:330, y:260},
+      {type:'km', label:'KM1 coil', x:470, y:260},
+      {type:'lamp', label:'RUN', x:610, y:260}
+    ],
+    wires:[
+      {x1:150,y1:65,x2:200,y2:65,kind:'power'},{x1:290,y1:65,x2:340,y2:65,kind:'power'},{x1:430,y1:65,x2:520,y2:65,kind:'power'},
+      {x1:150,y1:285,x2:200,y2:285,kind:'control'},{x1:290,y1:285,x2:330,y2:285,kind:'control'},{x1:420,y1:285,x2:470,y2:285,kind:'control'},{x1:560,y1:285,x2:610,y2:285,kind:'control'}
+    ]},
+  stardelta:{name:'Star-Delta', how:'Start di star (arus kecil), timer 5 detik → pindah ke delta (tenaga penuh). 3 kontaktor: K1 utama, K2 star, K3 delta.',
+    components:[
+      {type:'mcb3', label:'MCB 3P', x:60, y:40},
+      {type:'km', label:'K1 Utama', x:200, y:40},
+      {type:'tor', label:'TOR', x:340, y:40},
+      {type:'motor', label:'M', x:520, y:40},
+      {type:'km', label:'K2 Star', x:200, y:140},
+      {type:'km', label:'K3 Delta', x:340, y:140},
+      {type:'stop', label:'STOP', x:60, y:300},
+      {type:'start', label:'START', x:200, y:300},
+      {type:'timer', label:'T 5 dtk', x:340, y:300},
+      {type:'km', label:'K1 coil', x:480, y:300},
+      {type:'lamp', label:'RUN', x:620, y:300}
+    ],
+    wires:[
+      {x1:150,y1:65,x2:200,y2:65,kind:'power'},{x1:290,y1:65,x2:340,y2:65,kind:'power'},{x1:430,y1:65,x2:520,y2:65,kind:'power'},
+      {x1:430,y1:65,x2:430,y2:165,kind:'power'},{x1:430,y1:165,x2:340,y2:165,kind:'power'},{x1:290,y1:165,x2:200,y2:165,kind:'power'},
+      {x1:150,y1:325,x2:200,y2:325,kind:'control'},{x1:290,y1:325,x2:340,y2:325,kind:'control'},{x1:430,y1:325,x2:480,y2:325,kind:'control'},{x1:570,y1:325,x2:620,y2:325,kind:'control'}
+    ]},
+  fwdrev:{name:'Forward-Reverse', how:'Dua kontaktor (Fwd & Rev) membalik 2 fasa. Interlock: Fwd dan Rev tidak boleh ON bersamaan — kontak NC lawan saling mengunci.',
+    components:[
+      {type:'mcb3', label:'MCB 3P', x:60, y:40},
+      {type:'km', label:'KF Fwd', x:200, y:40},
+      {type:'km', label:'KR Rev', x:340, y:40},
+      {type:'tor', label:'TOR', x:480, y:40},
+      {type:'motor', label:'M', x:650, y:40},
+      {type:'stop', label:'STOP', x:60, y:280},
+      {type:'start', label:'FWD', x:200, y:280},
+      {type:'start', label:'REV', x:340, y:280},
+      {type:'relay', label:'Interlock', x:480, y:280},
+      {type:'lamp', label:'RUN', x:620, y:280}
+    ],
+    wires:[
+      {x1:150,y1:65,x2:200,y2:65,kind:'power'},{x1:290,y1:65,x2:340,y2:65,kind:'power'},{x1:430,y1:65,x2:480,y2:65,kind:'power'},{x1:570,y1:65,x2:650,y2:65,kind:'power'},
+      {x1:150,y1:305,x2:200,y2:305,kind:'control'},{x1:290,y1:305,x2:340,y2:305,kind:'control'},{x1:430,y1:305,x2:480,y2:305,kind:'control'},{x1:570,y1:305,x2:620,y2:305,kind:'control'}
+    ]},
+  plcvfd:{name:'PLC + VFD', how:'PLC jadi otak, VFD jadi penggerak. Q0.0 PLC → DI0 VFD (RUN), AQ PLC 0–10 V → AI0 VFD (kecepatan). VFD → motor 3 fasa.',
+    components:[
+      {type:'plc', label:'PLC Q0.0', x:60, y:80},
+      {type:'vfd', label:'VFD', x:280, y:80},
+      {type:'motor', label:'M', x:520, y:80},
+      {type:'mcb3', label:'MCB 3P', x:280, y:220},
+      {type:'lamp', label:'RUN', x:520, y:220},
+      {type:'lamp', label:'FAULT', x:650, y:220}
+    ],
+    wires:[
+      {x1:150,y1:105,x2:280,y2:105,kind:'signal'},{x1:370,y1:105,x2:520,y2:105,kind:'power'},
+      {x1:325,y1:220,x2:325,y2:170,kind:'power'},{x1:370,y1:105,x2:520,y2:245,kind:'signal'}
+    ]}
+};
+
+/* ===== State & pure model ===== */
+var state = {mode:'add', wireKind:'power', selectedType:'km', selectedId:null, preset:null,
+  components:[], wires:[], nextId:1, wireStart:null, dol:{running:false, fault:false}};
+
+function nextId(){ return 'c' + (state.nextId++); }
+function addComponent(type, x, y){
+  var sym = SYMBOLS.filter(function(s){return s.type===type;})[0];
+  if(!sym) return null;
+  var c = {id:nextId(), type:type, label:sym.label, x:(x==null?80:x), y:(y==null?80:y)};
+  state.components.push(c);
+  if (typeof document !== 'undefined') renderDiagram();
+  return c;
+}
+function addWire(x1, y1, x2, y2, kind){
+  kind = kind || state.wireKind;
+  if (['power','control','signal'].indexOf(kind) < 0) kind = 'power';
+  var w = {id:nextId(), x1:x1, y1:y1, x2:x2, y2:y2, kind:kind};
+  state.wires.push(w);
+  if (typeof document !== 'undefined') renderDiagram();
+  return w;
+}
+function clearDiagram(){
+  state.components = []; state.wires = []; state.selectedId = null; state.preset = null;
+  state.dol = {running:false, fault:false};
+  if (typeof document !== 'undefined'){ renderDiagram(); updateDol(); }
+}
+function loadPreset(name){
+  var p = PRESETS[name]; if(!p) return false;
+  clearDiagram();
+  state.preset = name;
+  p.components.forEach(function(c){ addComponent(c.type, c.x, c.y); });
+  // ganti label komponen preset (misal "K1 Utama", bukan label generik)
+  p.components.forEach(function(c, i){ state.components[i].label = c.label; });
+  p.wires.forEach(function(w){ addWire(w.x1, w.y1, w.x2, w.y2, w.kind); });
+  if (typeof document !== 'undefined'){ renderDiagram(); updateDol(); }
+  return true;
+}
+function hasComponent(type){ return state.components.some(function(c){return c.type===type;}); }
+function countComponent(type){ return state.components.filter(function(c){return c.type===type;}).length; }
+
+/* ===== Simulasi DOL ===== */
+function dolStart(){
+  if (state.preset !== 'dol'){ if (typeof document !== 'undefined') document.getElementById('dolNote').textContent = 'Muat preset DOL dulu di tab Contoh.'; return false; }
+  if (state.dol.fault) return false;
+  state.dol.running = true;
+  if (typeof document !== 'undefined'){ renderDiagram(); updateDol(); }
+  return true;
+}
+function dolStop(){
+  state.dol.running = false;
+  if (typeof document !== 'undefined'){ renderDiagram(); updateDol(); }
+  return true;
+}
+function dolTrip(){
+  if (state.preset !== 'dol') return false;
+  state.dol.running = false; state.dol.fault = true;
+  if (typeof document !== 'undefined'){ renderDiagram(); updateDol(); }
+  return true;
+}
+function dolReset(){
+  state.dol.fault = false; state.dol.running = false;
+  if (typeof document !== 'undefined'){ renderDiagram(); updateDol(); }
+  return true;
+}
+
+/* ===== Render SVG ===== */
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
+function compSVG(c){
+  var sel = state.selectedId === c.id ? ' sel' : '';
+  var run = state.dol.running && state.preset === 'dol';
+  var inner = '';
+  if (c.type === 'motor'){
+    inner = '<circle class="box" cx="45" cy="25" r="22" fill="#1a222c" stroke="#8fa8bf" stroke-width="2"/>'
+      + '<g class="rotor"><line x1="45" y1="25" x2="45" y2="7" stroke="#2ee66b" stroke-width="4" stroke-linecap="round"/>'
+      + '<line x1="45" y1="25" x2="61" y2="34" stroke="#2ee66b" stroke-width="4" stroke-linecap="round"/>'
+      + '<line x1="45" y1="25" x2="29" y2="34" stroke="#2ee66b" stroke-width="4" stroke-linecap="round"/></g>'
+      + '<circle cx="45" cy="25" r="4" fill="#ffb020"/>';
+  } else if (c.type === 'lamp'){
+    var on = run && c.label === 'RUN';
+    inner = '<circle class="box" cx="45" cy="25" r="14" fill="' + (on ? '#2ee66b' : (state.dol.fault && c.label==='FAULT' ? '#ff5252' : '#222e3a')) + '" stroke="#8fa8bf" stroke-width="2"/>';
+  } else if (c.type === 'vfd'){
+    inner = '<rect class="box" x="5" y="5" width="80" height="40" rx="6" fill="#20262b" stroke="#8fa8bf" stroke-width="2"/>'
+      + '<rect x="15" y="13" width="50" height="12" rx="2" fill="#06130c" stroke="#1d3a28"/>'
+      + '<text x="40" y="22" fill="#2ee66b" font-size="9" text-anchor="middle">50.0 Hz</text>';
+  } else {
+    var fill = c.type === 'start' ? '#128a3e' : c.type === 'stop' ? '#b3261e' : '#222e3a';
+    inner = '<rect class="box" x="5" y="5" width="80" height="40" rx="6" fill="' + fill + '" stroke="#8fa8bf" stroke-width="2"/>';
+  }
+  return '<g class="comp' + sel + (c.type==='motor' && run ? ' running' : '') + '" data-id="' + c.id + '" transform="translate(' + c.x + ',' + c.y + ')">'
+    + inner + '<text x="45" y="62" font-size="12" text-anchor="middle">' + esc(c.label) + '</text></g>';
+}
+function renderDiagram(){
+  var svg = document.getElementById('canvas'); if(!svg) return;
+  var s = '';
+  state.wires.forEach(function(w){
+    s += '<line class="wire-' + w.kind + '" x1="' + w.x1 + '" y1="' + w.y1 + '" x2="' + w.x2 + '" y2="' + w.y2 + '"/>';
+  });
+  state.components.forEach(function(c){ s += compSVG(c); });
+  svg.innerHTML = s;
+  var info = document.getElementById('canvasInfo');
+  if(info) info.textContent = state.preset
+    ? 'Preset: ' + PRESETS[state.preset].name + ' — ' + state.components.length + ' komponen, ' + state.wires.length + ' kabel.'
+    : state.components.length + ' komponen, ' + state.wires.length + ' kabel di kanvas.';
+}
+function updateDol(){
+  var st = document.getElementById('dolStatus'), note = document.getElementById('dolNote');
+  if(!st) return;
+  if (state.dol.fault){ st.textContent = 'FAULT — Overload trip'; st.className = 'status fault';
+    note.textContent = 'TOR trip: kontaktor KM1 lepas, motor mati, lampu FAULT nyala. Cek beban motor, lalu RESET.'; }
+  else if (state.dol.running){ st.textContent = 'RUN'; st.className = 'status run';
+    note.textContent = 'Motor jalan. KM1 nutup, lampu RUN nyala.'; }
+  else { st.textContent = 'STOP'; st.className = 'status stop';
+    note.textContent = 'Motor diam. Kontaktor KM1 terbuka, lampu RUN mati.'; }
+}
+
+/* ===== UI actions ===== */
+function showTab(name){
+  document.querySelectorAll('nav button').forEach(function(b){ b.classList.toggle('active', b.dataset.tab === name); });
+  document.querySelectorAll('section.tab').forEach(function(s){ s.classList.toggle('active', s.id === 'tab-' + name); });
+}
+function setMode(m){
+  state.mode = m; state.wireStart = null;
+  document.getElementById('modeAdd').classList.toggle('sel', m === 'add');
+  document.getElementById('modeWire').classList.toggle('sel', m === 'wire');
+  document.getElementById('editorHint').textContent = m === 'wire'
+    ? 'Mode: kabel — klik titik 1, lalu titik 2 di kanvas.'
+    : 'Mode: tambah komponen — pilih di palet, klik kanvas.';
+}
+function setWireKind(k){
+  state.wireKind = k;
+  ['power','control','signal'].forEach(function(x){
+    document.getElementById('wk' + x.charAt(0).toUpperCase() + x.slice(1)).classList.toggle('sel', x === k);
+  });
+}
+function selectType(t){
+  state.selectedType = t;
+  document.querySelectorAll('#palette .btn').forEach(function(b){ b.classList.toggle('sel', b.dataset.type === t); });
+  setMode('add');
+}
+function deleteSelected(){
+  if(!state.selectedId) return;
+  state.components = state.components.filter(function(c){ return c.id !== state.selectedId; });
+  state.selectedId = null; renderDiagram();
+}
+function downloadSVG(){
+  var svg = document.getElementById('canvas');
+  var blob = new Blob([svg.outerHTML], {type:'image/svg+xml'});
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'wiring-diagram.svg'; a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
+}
+function showPreset(name){
+  loadPreset(name); showTab('gambar');
+}
+function svgPoint(evt){
+  var svg = document.getElementById('canvas');
+  var r = svg.getBoundingClientRect();
+  return {x: Math.round((evt.clientX - r.left) * 900 / r.width), y: Math.round((evt.clientY - r.top) * 560 / r.height)};
+}
+function buildStatic(){
+  // kartu simbol
+  var cards = document.getElementById('symbolCards');
+  cards.innerHTML = SYMBOLS.map(function(s){
+    return '<div class="card"><div class="sym">' + esc(s.label.split(' ')[0]) + '</div><h4>' + esc(s.label) + '</h4><p>' + esc(s.desc) + '</p><p>' + esc(s.ex) + '</p></div>';
+  }).join('');
+  // palet
+  var pal = document.getElementById('palette');
+  pal.innerHTML = SYMBOLS.map(function(s){
+    return '<button class="btn secondary" data-type="' + s.type + '" onclick="selectType(\'' + s.type + '\')">' + esc(s.label) + '</button>';
+  }).join('');
+  // contoh preset
+  var grid = document.getElementById('presetGrid');
+  grid.innerHTML = Object.keys(PRESETS).map(function(k){
+    var p = PRESETS[k];
+    var comps = p.components.map(function(c){ return c.label; }).join(', ');
+    return '<div class="preset"><h4>' + esc(p.name) + '</h4><p>' + esc(p.how) + '</p><ul><li>' + esc(comps) + '</li></ul>'
+      + '<button class="btn small" onclick="showPreset(\'' + k + '\')">Tampilkan di Gambar →</button></div>';
+  }).join('');
+  setWireKind('power');
+  document.querySelector('#palette .btn[data-type="km"]').classList.add('sel');
+}
+if (typeof document !== 'undefined'){
+  document.querySelectorAll('nav button').forEach(function(b){
+    b.addEventListener('click', function(){ showTab(b.dataset.tab); });
+  });
+  var svgEl = document.getElementById('canvas');
+  var dragId = null, dragOff = null;
+  svgEl.addEventListener('pointerdown', function(evt){
+    var pt = svgPoint(evt);
+    var g = evt.target.closest ? evt.target.closest('.comp') : null;
+    if (g){
+      state.selectedId = g.dataset.id;
+      var c = state.components.filter(function(x){ return x.id === state.selectedId; })[0];
+      dragId = state.selectedId; dragOff = {x: pt.x - c.x, y: pt.y - c.y};
+      renderDiagram();
+      return;
+    }
+    if (state.mode === 'add'){
+      addComponent(state.selectedType, Math.max(0, pt.x - 45), Math.max(0, pt.y - 25));
+    } else if (state.mode === 'wire'){
+      if (!state.wireStart){ state.wireStart = pt; document.getElementById('editorHint').textContent = 'Titik 1 dicatat (' + pt.x + ',' + pt.y + ') — klik titik 2.'; }
+      else { addWire(state.wireStart.x, state.wireStart.y, pt.x, pt.y, state.wireKind); state.wireStart = null;
+        document.getElementById('editorHint').textContent = 'Kabel ditambahkan. Klik 2 titik lagi untuk kabel berikutnya.'; }
+    }
+  });
+  svgEl.addEventListener('pointermove', function(evt){
+    if (!dragId) return;
+    var pt = svgPoint(evt);
+    var c = state.components.filter(function(x){ return x.id === dragId; })[0];
+    if (c){ c.x = Math.max(0, Math.min(810, pt.x - dragOff.x)); c.y = Math.max(0, Math.min(500, pt.y - dragOff.y)); renderDiagram(); }
+  });
+  svgEl.addEventListener('pointerup', function(){ dragId = null; });
+  buildStatic();
+  renderDiagram();
+  updateDol();
+}
+if (typeof window !== 'undefined'){
+  window.WIRING = {SYMBOLS:SYMBOLS, PRESETS:PRESETS, state:state,
+    addComponent:addComponent, addWire:addWire, clearDiagram:clearDiagram, loadPreset:loadPreset,
+    hasComponent:hasComponent, countComponent:countComponent,
+    dolStart:dolStart, dolStop:dolStop, dolTrip:dolTrip, dolReset:dolReset};
+  window.showTab = showTab; window.setMode = setMode; window.setWireKind = setWireKind;
+  window.selectType = selectType; window.deleteSelected = deleteSelected; window.downloadSVG = downloadSVG;
+  window.showPreset = showPreset; window.dolStart = dolStart; window.dolStop = dolStop;
+  window.dolTrip = dolTrip; window.dolReset = dolReset; window.clearDiagram = clearDiagram;
+}
+</script>
+</body>
+</html>
