@@ -4,6 +4,15 @@ Aplikasi web untuk belajar **baca & gambar wiring diagram panel listrik**: simbo
 
 **Live demo:** https://rixa.github.io/wiring-diagram-trainer/
 
+## v1.4 — Star-Delta 1 klik, minimalis, detik live
+
+- **Star-Delta 1 klik:** tombol ★ Star-Delta di toolbar Gambar dan di tab Contoh langsung bangun rangkaian lengkap yang rapi (power MCB → K1 → TOR → Motor lurus, K2/K3 di bawah, kontrol START/STOP/Timer) — tinggal START, star 5 detik lalu pindah delta.
+- **Minimalis:** toolbar tinggal Pindah, Mode Kabel, Undo, Hapus, ★ Star-Delta, Panduan, Lainnya (alat lanjutan disembunyikan di balik Lainnya). Status 1 baris.
+- **Panduan 5 langkah:** Taruh K1 → K2 → K3 → Sambung ke Motor → START, centang otomatis dari isi kanvas.
+- **Target kabel menyala:** setelah klik titik 1 di Mode Kabel, semua titik terminal yang valid menyala hijau — klik titik hijau langsung jadi kabel siku.
+- **Detik live:** Timer Star-Delta hitung mundur kelihatan di kanvas (T-5 → T-1) + status; VFD tampil detik jalan + Hz naik (ramp 0 → 50 Hz) live di kanvas dan status.
+- **Kabel 1 jenis saja:** tombol Power/Kontrol/Sinyal dihapus — semua sambungan 1 kabel biru, tidak perlu pilih-pilih.
+
 ## v1.3 — simulasi bebas + simbol IEC
 
 - **Simulasi bebas (bukan cuma DOL):** simulasi ngikutin apa yang ada di kanvas — DOL, Star-Delta (star 5 detik lalu pindah delta), Forward-Reverse (tombol FWD/REV, putaran motor kebalik), atau PLC+VFD. Diagram manual yang digambar tangan bisa jalan asal ada Motor + Kontaktor + START. Kalau belum lengkap, status menyebut yang kurang (mis. "Belum bisa jalan: kurang Motor").
@@ -22,7 +31,7 @@ Aplikasi web untuk belajar **baca & gambar wiring diagram panel listrik**: simbo
 ## Fitur
 
 - **Belajar** — 13 kartu simbol, masing-masing 1 baris arti + 1 contoh. Plus aturan baca gambar (power dulu, baru kontrol) dan peringatan LOTO.
-- **Gambar (editor)** — palet komponen di atas kanvas SVG: klik palet lalu klik kanvas untuk menaruh komponen, seret untuk pindah, klik komponen lalu Hapus. Mode Kabel: klik 2 titik untuk tarik kabel (Power = biru tebal, Kontrol = kuning putus-putus, Sinyal = hijau). Tombol Bersihkan dan Unduh SVG. Bisa dipakai di HP/laptop.
+- **Gambar (editor)** — palet komponen di atas kanvas SVG: klik palet lalu klik kanvas untuk menaruh komponen, seret untuk pindah, klik komponen lalu Hapus. Mode Kabel: klik 2 titik untuk tarik kabel (1 jenis kabel biru, bersiku). Tombol Bersihkan dan Unduh SVG ada di balik Lainnya. Bisa dipakai di HP/laptop.
 - **Contoh (preset)** — 4 diagram yang sudah benar, klik untuk tampil di kanvas:
   1. **DOL Starter** — MCB 3P → KM1 → TOR → motor, plus kontrol START/STOP + lampu RUN.
   2. **Star-Delta** — 3 kontaktor (K1 utama, K2 star, K3 delta) + timer 5 detik.

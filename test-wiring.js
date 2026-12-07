@@ -1,4 +1,4 @@
-// Smoke + editor test Wiring Diagram Trainer v1.2 (jsdom) — node test-wiring.js
+// Smoke + editor test Wiring Diagram Trainer v1.4 (jsdom) — node test-wiring.js
 const fs = require('fs');
 const { JSDOM } = require('/home/hatch/workspace/.tools/jsdomtest/node_modules/jsdom');
 
@@ -18,7 +18,7 @@ function parsePoints(str) {
   return str.trim().split(/\s+/).map(s => { const p = s.split(','); return { x: +p[0], y: +p[1] }; });
 }
 
-check('single file < 55 KB', html.length < 55000, html.length + ' bytes');
+check('single file < 60 KB', html.length < 60000, html.length + ' bytes');
 check('no external <script src> (single file, light)', !/<script[^>]+src\s*=/i.test(html));
 check('no Three.js reference', !/three\.js/i.test(html));
 check('disclaimer bukan gambar resmi pabrikan', html.includes('Bukan gambar resmi pabrikan'));
@@ -52,13 +52,13 @@ check('garis stub terminal->motor/lampu ada', document.querySelectorAll('#canvas
 console.log('== Preset DOL ==');
 check('DOL punya MCB 3P + KM + TOR + motor', ev('WIRING.hasComponent("mcb3")') && ev('WIRING.hasComponent("km")') && ev('WIRING.hasComponent("tor")') && ev('WIRING.hasComponent("motor")'));
 check('DOL punya START + STOP', ev('WIRING.hasComponent("start")') && ev('WIRING.hasComponent("stop")'));
-check('DOL punya kabel power dan kontrol', ev('WIRING.state.wires.some(w=>w.kind==="power")') && ev('WIRING.state.wires.some(w=>w.kind==="control")'));
+check('DOL: semua kabel 1 jenis saja (wire)', ev('WIRING.state.wires.length>0') && ev('WIRING.state.wires.every(w=>w.kind==="wire")'));
 check('DOL dirender ke kanvas SVG', document.querySelectorAll('#canvas .comp').length >= 9,
   document.querySelectorAll('#canvas .comp').length + ' komponen');
 check('semua kabel DOL antar-terminal valid (ujung = posisi terminal)', ev(`WIRING.state.wires.every(w=>{const e=WIRING.wireEndpoints(w);const a=WIRING.termPos(w.from,w.fromTerm),b=WIRING.termPos(w.to,w.toTerm);return e&&a&&b&&e.x1===a.x&&e.y1===a.y&&e.x2===b.x&&e.y2===b.y;})`));
 check('semua kabel DOL orthogonal (tidak ada diagonal)', ev('WIRING.state.wires.every(w=>{const s=WIRING.wireSegments(w);return s.every(seg=>seg.x1===seg.x2||seg.y1===seg.y2);})'));
 check('semua kabel DOL dirender sebagai polyline siku di DOM', (() => {
-  const pls = document.querySelectorAll('#canvas polyline.wire-power, #canvas polyline.wire-control');
+  const pls = document.querySelectorAll('#canvas polyline.wire');
   if (!pls.length) return false;
   return Array.from(pls).every(pl => segsOrthogonal(parsePoints(pl.getAttribute('points'))));
 })());
@@ -67,7 +67,7 @@ console.log('== Preset Star-Delta (diperbaiki) ==');
 ev('WIRING.loadPreset("stardelta")');
 check('Star-Delta punya 3 kontaktor power (K1/K2/K3) + 1 coil K1 di kontrol', ev('WIRING.state.components.filter(c=>c.type==="km"&&/Utama|Star|Delta/.test(c.label)).length') === 3 && ev('WIRING.countComponent("km")') === 4, 'km=' + ev('WIRING.countComponent("km")'));
 check('Star-Delta punya timer + motor + TOR', ev('WIRING.hasComponent("timer")') && ev('WIRING.hasComponent("motor")') && ev('WIRING.hasComponent("tor")'));
-check('Star-Delta punya kabel power', ev('WIRING.state.wires.some(w=>w.kind==="power")'));
+check('Star-Delta punya kabel', ev('WIRING.state.wires.length') >= 6, ev('WIRING.state.wires.length') + ' kabel');
 check('semua kabel Star-Delta antar-terminal valid', ev('WIRING.state.wires.every(w=>!!WIRING.wireEndpoints(w))'));
 check('semua kabel Star-Delta orthogonal', ev('WIRING.state.wires.every(w=>{const s=WIRING.wireSegments(w);return s.length>0&&s.every(seg=>seg.x1===seg.x2||seg.y1===seg.y2);})'));
 check('motor M Star-Delta benar-benar tersambung (ada kabel power ke M)', ev(`(()=>{const m=WIRING.state.components.find(c=>c.label==="M");return WIRING.state.wires.filter(w=>w.to===m.id||w.from===m.id).length>=2;})()`));
@@ -84,7 +84,7 @@ check('semua kabel Fwd-Rev orthogonal', ev('WIRING.state.wires.every(w=>WIRING.w
 console.log('== Preset PLC + VFD ==');
 ev('WIRING.loadPreset("plcvfd")');
 check('PLC+VFD punya PLC + VFD + motor', ev('WIRING.hasComponent("plc")') && ev('WIRING.hasComponent("vfd")') && ev('WIRING.hasComponent("motor")'));
-check('PLC+VFD punya kabel sinyal', ev('WIRING.state.wires.some(w=>w.kind==="signal")'));
+check('PLC+VFD: semua kabel 1 jenis saja (wire)', ev('WIRING.state.wires.every(w=>w.kind==="wire")'));
 check('semua kabel PLC+VFD antar-terminal valid', ev('WIRING.state.wires.every(w=>!!WIRING.wireEndpoints(w))'));
 check('semua kabel PLC+VFD orthogonal', ev('WIRING.state.wires.every(w=>WIRING.wireSegments(w).every(seg=>seg.x1===seg.x2||seg.y1===seg.y2))'));
 
@@ -187,7 +187,7 @@ check('drag DOM memindah komponen (+100px, snap grid 20)', ev('WIRING.state.comp
 check('kabel ikut ujungnya setelah drag DOM (IN 100->200)', ev(`(()=>{const w=WIRING.state.wires[0];const e=WIRING.wireEndpoints(w);return e.x1===200&&e.y1===125&&e.x2===300&&e.y2===125;})()`),
   JSON.stringify(ev('WIRING.wireEndpoints(WIRING.state.wires[0])')));
 check('kabel DOM tetap siku setelah drag (polyline di DOM)', (() => {
-  const pl = document.querySelector('#canvas polyline.wire-control, #canvas polyline.wire-power');
+  const pl = document.querySelector('#canvas polyline.wire');
   return !!pl && segsOrthogonal(parsePoints(pl.getAttribute('points')));
 })());
 // Klik kabel di mode Pindah memilihnya, lalu hapus
@@ -351,6 +351,118 @@ check('simbol kontaktor beda dari overload di kanvas', (() => {
   const tor = document.querySelector('#canvas .comp[data-id="' + ev('WIRING.state.components.find(c=>c.label==="TOR").id') + '"]');
   return km && tor && km.innerHTML !== tor.innerHTML;
 })());
+
+console.log('== v1.4: Star-Delta 1 klik + minimalis + panduan ==');
+ev('WIRING.loadPreset("stardelta")');
+check('tombol cepat Star-Delta ada di toolbar Gambar', (() => {
+  const b = Array.from(document.querySelectorAll('#tab-gambar .toolbar button'));
+  return b.some(x => x.textContent.includes('Star-Delta') && x.getAttribute('onclick') && x.getAttribute('onclick').includes("showPreset('stardelta')"));
+})());
+check('tombol 1-klik Star-Delta ada di tab Contoh', document.getElementById('tab-contoh').textContent.includes('1 klik'));
+check('tidak ada lagi tombol jenis kabel (Power/Kontrol/Sinyal)', !html.includes('Kabel Power') && !html.includes('Kabel Kontrol') && !html.includes('Kabel Sinyal') && !html.includes('setWireKind'));
+check('tombol Lainnya ada, alat lanjutan tersembunyi dulu', (() => {
+  const b = Array.from(document.querySelectorAll('#tab-gambar button'));
+  const m = document.getElementById('moreTools');
+  return b.some(x => x.textContent.includes('Lainnya')) && m && !m.classList.contains('open');
+})());
+check('Lainnya membuka alat lanjutan', ev('WIRING.toggleMore()') === undefined && document.getElementById('moreTools').classList.contains('open'));
+ev('WIRING.toggleMore()');
+check('Lainnya ditekan lagi menutup alat lanjutan', !document.getElementById('moreTools').classList.contains('open'));
+check('Star-Delta 1 klik: rangkaian lengkap, motor tersambung', ev('WIRING.state.components.length') === 11 && ev(`(()=>{const m=WIRING.state.components.find(c=>c.label==="M");return WIRING.state.wires.filter(w=>w.to===m.id||w.from===m.id).length>=2;})()`));
+check('Star-Delta 1 klik: tanpa tumpukan (jarak antar komponen cukup)', ev(`(()=>{const cs=WIRING.state.components;for(let i=0;i<cs.length;i++)for(let j=i+1;j<cs.length;j++){const a=cs[i],b=cs[j];if(a.x<b.x+90&&a.x+90>b.x&&a.y<b.y+60&&a.y+60>b.y)return false;}return true;})()`));
+check('Star-Delta 1 klik: panduan muncul', document.getElementById('guidePanel').style.display === 'block' || document.getElementById('guidePanel').textContent.includes('Star-Delta'));
+check('panduan Star-Delta: langkah 1-4 centang, langkah 5 belum', ev(`(()=>{const s=WIRING.guideSteps();return s.length===5&&s[0].done&&s[1].done&&s[2].done&&s[3].done&&!s[4].done;})()`),
+  JSON.stringify(ev('WIRING.guideSteps()')));
+check('panduan Star-Delta: START jalan -> langkah 5 centang', ev('WIRING.dolStart()') === true && ev('WIRING.guideSteps()[4].done') === true);
+ev('WIRING.dolStop()');
+
+console.log('== v1.4: panduan manual (bangun sendiri) ==');
+ev('WIRING.clearDiagram()');
+ev('WIRING.startGuide()');
+check('panduan manual: awal semua langkah belum centang', ev(`(()=>{const s=WIRING.guideSteps();return s.length===5&&s.every(x=>!x.done);})()`));
+ev('WIRING.addComponent("km", 60, 40)');
+check('panduan: taruh K1 -> langkah 1 centang', ev('WIRING.guideSteps()[0].done') === true && ev('WIRING.guideSteps()[1].done') === false);
+ev('WIRING.addComponent("km", 200, 40)');
+ev('WIRING.addComponent("km", 340, 40)');
+check('panduan: K2 + K3 -> langkah 2-3 centang', ev('WIRING.guideSteps()[1].done') === true && ev('WIRING.guideSteps()[2].done') === true);
+ev('WIRING.addComponent("motor", 520, 40)');
+const gids = ev('WIRING.state.components.map(c=>c.id)');
+ev(`WIRING.addWire("${gids[0]}","out","${gids[3]}","in","power")`);
+check('panduan: sambung ke Motor -> langkah 4 centang', ev('WIRING.guideSteps()[3].done') === true);
+ev('WIRING.addComponent("start", 60, 200)');
+ev('WIRING.addComponent("timer", 200, 200)');
+check('panduan: START jalan -> langkah 5 centang', ev('WIRING.dolStart()') === true && ev('WIRING.guideSteps()[4].done') === true);
+ev('WIRING.dolStop()');
+
+console.log('== v1.4: target kabel valid menyala hijau ==');
+ev('WIRING.clearDiagram()');
+ev('WIRING.addComponent("km", 100, 100)');
+ev('WIRING.addComponent("motor", 300, 100)');
+ev('WIRING.setMode("wire")');
+const gKm = document.querySelector('#canvas .comp[data-id="' + ev('WIRING.state.components[0].id') + '"]');
+ptr('pointerdown', 145, 125, gKm);
+check('setelah titik 1, ada target valid (bukan komponen sumber)', ev('WIRING.validTargets().length') >= 2 &&
+  ev('WIRING.validTargets().every(t=>t.compId!==WIRING.state.wireStart.compId)'));
+check('target valid tampil hijau di kanvas (class valid)', document.querySelectorAll('#canvas .term.valid').length >= 2,
+  document.querySelectorAll('#canvas .term.valid').length + ' titik hijau');
+check('terminal komponen sumber tidak ikut hijau', (() => {
+  const src = ev('WIRING.state.components[0].id');
+  const g = document.querySelector('#canvas .comp[data-id="' + src + '"]');
+  return g && g.querySelectorAll('.term.valid').length === 0;
+})());
+ptr('pointerdown', 300, 125);
+check('klik titik hijau langsung jadi kabel', ev('WIRING.state.wires.length') === 1);
+ev('WIRING.setMode("move")');
+
+console.log('== v1.4: kabel 1 jenis saja ==');
+ev('WIRING.loadPreset("dol")');
+check('semua kabel preset 1 jenis (wire), tanpa power/control/signal', ev('WIRING.state.wires.every(w=>w.kind==="wire")'));
+ev('WIRING.clearDiagram()');
+ev('WIRING.addComponent("km", 100, 100)');
+ev('WIRING.addComponent("motor", 300, 100)');
+check('addWire paksa 1 jenis walau diminta power', ev(`WIRING.addWire("${ev('WIRING.state.components[0].id')}","out","${ev('WIRING.state.components[1].id')}","in","power").kind`) === 'wire');
+check('kabel dirender 1 gaya saja (class wire)', document.querySelectorAll('#canvas polyline.wire').length >= 1 &&
+  document.querySelectorAll('#canvas polyline.wire-power, #canvas polyline.wire-control, #canvas polyline.wire-signal').length === 0);
+
+console.log('== v1.4: TIMER detik live (Star-Delta) ==');
+ev('WIRING.loadPreset("stardelta")');
+ev('WIRING.dolStart()');
+ev('WIRING.clearSimInterval()'); /* matikan jam otomatis biar hitungan deterministik */
+check('timer mulai T-5 saat Star jalan', ev('WIRING.state.sim.timerLeft') === 5 && document.getElementById('dolStatus').textContent.includes('T-5'),
+  document.getElementById('dolStatus').textContent);
+check('angka timer kelihatan di kanvas (T-5)', (() => {
+  const t = document.querySelector('#canvas .timer-count');
+  return t && t.textContent.includes('T-5');
+})());
+ev('WIRING.tickSim(2)');
+check('tick 2 detik -> timer T-3, status ikut', ev('WIRING.state.sim.timerLeft') === 3 && document.getElementById('dolStatus').textContent.includes('T-3'),
+  document.getElementById('dolStatus').textContent);
+check('angka timer di kanvas ikut T-3', (() => {
+  const t = document.querySelector('#canvas .timer-count');
+  return t && t.textContent.includes('T-3');
+})());
+ev('WIRING.tickSim(3)');
+check('timer habis -> pindah Delta', ev('WIRING.state.sim.stage') === 'delta' && document.getElementById('dolStatus').textContent.includes('Delta'));
+ev('WIRING.dolStop()');
+
+console.log('== v1.4: VFD detik + Hz live (PLC+VFD) ==');
+ev('WIRING.loadPreset("plcvfd")');
+ev('WIRING.dolStart()');
+ev('WIRING.clearSimInterval()');
+check('VFD mulai 0 dtk, 0 Hz', ev('WIRING.state.sim.elapsed') === 0 && ev('WIRING.state.sim.hz') === 0);
+ev('WIRING.tickSim(2)');
+check('tick 2 detik -> jalan 2 dtk, Hz naik ke 20', ev('WIRING.state.sim.elapsed') === 2 && ev('WIRING.state.sim.hz') === 20,
+  'elapsed=' + ev('WIRING.state.sim.elapsed') + ' hz=' + ev('WIRING.state.sim.hz'));
+check('status VFD tampil detik + Hz live', document.getElementById('dolStatus').textContent.includes('2 dtk') && document.getElementById('dolStatus').textContent.includes('20 Hz'),
+  document.getElementById('dolStatus').textContent);
+check('angka VFD kelihatan di kanvas (Hz + detik)', (() => {
+  const t = document.querySelector('#canvas .vfd-live');
+  return t && t.textContent.includes('20 Hz') && t.textContent.includes('2s');
+})());
+ev('WIRING.tickSim(3)');
+check('tick 3 detik lagi -> 5 dtk, Hz 50 (mentok)', ev('WIRING.state.sim.elapsed') === 5 && ev('WIRING.state.sim.hz') === 50);
+ev('WIRING.dolStop()');
+check('STOP VFD mematikan motor', ev('WIRING.state.dol.running') === false);
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
