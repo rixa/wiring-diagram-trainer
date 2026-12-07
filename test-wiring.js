@@ -18,7 +18,7 @@ function parsePoints(str) {
   return str.trim().split(/\s+/).map(s => { const p = s.split(','); return { x: +p[0], y: +p[1] }; });
 }
 
-check('single file < 60 KB', html.length < 60000, html.length + ' bytes');
+check('single file < 65 KB', html.length < 65000, html.length + ' bytes');
 check('no external <script src> (single file, light)', !/<script[^>]+src\s*=/i.test(html));
 check('no Three.js reference', !/three\.js/i.test(html));
 check('disclaimer bukan gambar resmi pabrikan', html.includes('Bukan gambar resmi pabrikan'));
@@ -65,14 +65,14 @@ check('semua kabel DOL dirender sebagai polyline siku di DOM', (() => {
 
 console.log('== Preset Star-Delta (diperbaiki) ==');
 ev('WIRING.loadPreset("stardelta")');
-check('Star-Delta punya 3 kontaktor power (K1/K2/K3) + 1 coil K1 di kontrol', ev('WIRING.state.components.filter(c=>c.type==="km"&&/Utama|Star|Delta/.test(c.label)).length') === 3 && ev('WIRING.countComponent("km")') === 4, 'km=' + ev('WIRING.countComponent("km")'));
+check('Star-Delta gaya skema referensi: 6 kontaktor (KU/KS/KD kontak + coil)', ev('WIRING.countComponent("km")') === 6, 'km=' + ev('WIRING.countComponent("km")'));
 check('Star-Delta punya timer + motor + TOR', ev('WIRING.hasComponent("timer")') && ev('WIRING.hasComponent("motor")') && ev('WIRING.hasComponent("tor")'));
 check('Star-Delta punya kabel', ev('WIRING.state.wires.length') >= 6, ev('WIRING.state.wires.length') + ' kabel');
 check('semua kabel Star-Delta antar-terminal valid', ev('WIRING.state.wires.every(w=>!!WIRING.wireEndpoints(w))'));
 check('semua kabel Star-Delta orthogonal', ev('WIRING.state.wires.every(w=>{const s=WIRING.wireSegments(w);return s.length>0&&s.every(seg=>seg.x1===seg.x2||seg.y1===seg.y2);})'));
-check('motor M Star-Delta benar-benar tersambung (ada kabel power ke M)', ev(`(()=>{const m=WIRING.state.components.find(c=>c.label==="M");return WIRING.state.wires.filter(w=>w.to===m.id||w.from===m.id).length>=2;})()`));
-check('K2 Star tersambung (kabel masuk + keluar)', ev(`(()=>{const k=WIRING.state.components.find(c=>c.label==="K2 Star");return WIRING.state.wires.filter(w=>w.to===k.id).length>=1&&WIRING.state.wires.filter(w=>w.from===k.id).length>=1;})()`));
-check('K3 Delta tersambung (kabel masuk + keluar)', ev(`(()=>{const k=WIRING.state.components.find(c=>c.label==="K3 Delta");return WIRING.state.wires.filter(w=>w.to===k.id).length>=1&&WIRING.state.wires.filter(w=>w.from===k.id).length>=1;})()`));
+check('motor M Star-Delta benar-benar tersambung (ada kabel power ke M)', ev(`(()=>{const m=WIRING.state.components.find(c=>c.label==="M");return WIRING.state.wires.filter(w=>w.to===m.id||w.from===m.id).length>=1;})()`));
+check('KS coil (star) tersambung (kabel masuk + keluar)', ev(`(()=>{const k=WIRING.state.components.find(c=>c.label==="KS coil");return WIRING.state.wires.filter(w=>w.to===k.id).length>=1&&WIRING.state.wires.filter(w=>w.from===k.id).length>=1;})()`));
+check('KD coil (delta) tersambung (kabel masuk + keluar)', ev(`(()=>{const k=WIRING.state.components.find(c=>c.label==="KD coil");return WIRING.state.wires.filter(w=>w.to===k.id).length>=1&&WIRING.state.wires.filter(w=>w.from===k.id).length>=1;})()`));
 check('layout Star-Delta tidak ada komponen menumpuk', ev(`(()=>{const cs=WIRING.state.components;for(let i=0;i<cs.length;i++)for(let j=i+1;j<cs.length;j++){const a=cs[i],b=cs[j];if(a.x<b.x+90&&a.x+90>b.x&&a.y<b.y+60&&a.y+60>b.y)return false;}return true;})()`));
 
 console.log('== Preset Forward-Reverse ==');
@@ -111,7 +111,7 @@ check('moveComponent snap ke grid 20px (183,187 -> 180,180)', ev(`(()=>{const c=
 check('ujung kabel ikut pindah setelah drag', ev(`(()=>{const w=WIRING.state.wires[0];const e=WIRING.wireEndpoints(w);return e.x1===270&&e.y1===205&&e.x2===300&&e.y2===125;})()`),
   JSON.stringify(ev('WIRING.wireEndpoints(WIRING.state.wires[0])')));
 check('kabel tetap siku setelah drag', ev('WIRING.state.wires.every(w=>WIRING.wireSegments(w).every(seg=>seg.x1===seg.x2||seg.y1===seg.y2))'));
-check('moveComponent clamp di dalam kanvas (9999 -> 800,500)', ev(`(()=>{const c=WIRING.moveComponent("${kmId}",9999,9999);return c.x===800&&c.y===500;})()`));
+check('moveComponent clamp di dalam kanvas (9999 -> 800,620)', ev(`(()=>{const c=WIRING.moveComponent("${kmId}",9999,9999);return c.x===800&&c.y===620;})()`));
 check('pindah menumpuk komponen lain ditolak (posisi tidak berubah)', ev(`(()=>{WIRING.moveComponent("${kmId}",100,100);return WIRING.moveComponent("${kmId}",280,100)===null&&WIRING.compById("${kmId}").x===100&&WIRING.compById("${kmId}").y===100;})()`));
 ev(`WIRING.moveComponent("${kmId}",100,100)`);
 
@@ -368,7 +368,7 @@ check('tombol Lainnya ada, alat lanjutan tersembunyi dulu', (() => {
 check('Lainnya membuka alat lanjutan', ev('WIRING.toggleMore()') === undefined && document.getElementById('moreTools').classList.contains('open'));
 ev('WIRING.toggleMore()');
 check('Lainnya ditekan lagi menutup alat lanjutan', !document.getElementById('moreTools').classList.contains('open'));
-check('Star-Delta 1 klik: rangkaian lengkap, motor tersambung', ev('WIRING.state.components.length') === 11 && ev(`(()=>{const m=WIRING.state.components.find(c=>c.label==="M");return WIRING.state.wires.filter(w=>w.to===m.id||w.from===m.id).length>=2;})()`));
+check('Star-Delta 1 klik: rangkaian lengkap, motor tersambung', ev('WIRING.state.components.length') === 19 && ev(`(()=>{const m=WIRING.state.components.find(c=>c.label==="M");return WIRING.state.wires.filter(w=>w.to===m.id||w.from===m.id).length>=1;})()`));
 check('Star-Delta 1 klik: tanpa tumpukan (jarak antar komponen cukup)', ev(`(()=>{const cs=WIRING.state.components;for(let i=0;i<cs.length;i++)for(let j=i+1;j<cs.length;j++){const a=cs[i],b=cs[j];if(a.x<b.x+90&&a.x+90>b.x&&a.y<b.y+60&&a.y+60>b.y)return false;}return true;})()`));
 check('Star-Delta 1 klik: panduan muncul', document.getElementById('guidePanel').style.display === 'block' || document.getElementById('guidePanel').textContent.includes('Star-Delta'));
 check('panduan Star-Delta: langkah 1-4 centang, langkah 5 belum', ev(`(()=>{const s=WIRING.guideSteps();return s.length===5&&s[0].done&&s[1].done&&s[2].done&&s[3].done&&!s[4].done;})()`),
@@ -463,6 +463,105 @@ ev('WIRING.tickSim(3)');
 check('tick 3 detik lagi -> 5 dtk, Hz 50 (mentok)', ev('WIRING.state.sim.elapsed') === 5 && ev('WIRING.state.sim.hz') === 50);
 ev('WIRING.dolStop()');
 check('STOP VFD mematikan motor', ev('WIRING.state.dol.running') === false);
+
+
+console.log('== v1.5: Star-Delta = skema referensi (ladder kontrol) ==');
+ev('WIRING.loadPreset("stardelta")');
+check('jalur atas: F + STOP + TOL 95-96 berurutan', ev(`(()=>{const f=WIRING.state.components.find(c=>c.label==="F");const s=WIRING.state.components.find(c=>c.label==="STOP");const t=WIRING.state.components.find(c=>c.label==="TOL 95-96");return !!(f&&s&&t&&WIRING.state.wires.some(w=>w.from===f.id&&w.to===s.id)&&WIRING.state.wires.some(w=>w.from===s.id&&w.to===t.id));})()`));
+check('seal-in KU 13-14 sejajar START', ev(`(()=>{const k=WIRING.state.components.find(c=>c.label==="KU 13-14");const st=WIRING.state.components.find(c=>c.label==="START");const tol=WIRING.state.components.find(c=>c.label==="TOL 95-96");return !!(k&&st&&WIRING.state.wires.some(w=>w.from===tol.id&&w.to===k.id)&&WIRING.state.wires.some(w=>w.from===tol.id&&w.to===st.id));})()`));
+check('KS coil dikunci KD 21-22 (kabel KD -> KS coil)', ev(`(()=>{const kd=WIRING.state.components.find(c=>c.label==="KD 21-22");const ks=WIRING.state.components.find(c=>c.label==="KS coil");return !!(kd&&ks&&WIRING.state.wires.some(w=>w.from===kd.id&&w.to===ks.id));})()`));
+check('KD coil lewat T1 (T1 8-5 -> KS 21-22 -> KD coil, terhubung)', ev(`(()=>{const t1=WIRING.state.components.find(c=>c.label==="T1");const kd=WIRING.state.components.find(c=>c.label==="KD coil");return !!(t1&&kd&&WIRING.reachable(t1.id,kd.id));})()`));
+check('rel bawah 0V N ada + coil tersambung ke 0V', ev(`(()=>{const z=WIRING.state.components.find(c=>c.label==="0V N");const ku=WIRING.state.components.find(c=>c.label==="KU coil");return !!(z&&ku&&WIRING.state.wires.some(w=>w.to===z.id&&w.from===ku.id));})()`));
+check('nomor terminal tampil di kanvas: 13-14, 21-22, 95-96, A1/A2, 8-5', (() => {
+  const t = document.getElementById('canvas').textContent;
+  return ['13-14', '21-22', '95-96', 'A1-A2', '8-5'].every(n => t.includes(n));
+})(), document.getElementById('canvas').textContent.slice(0, 200));
+check('titik sambungan (junction dot) ada di kanvas', document.querySelectorAll('#canvas .jdot').length >= 1,
+  document.querySelectorAll('#canvas .jdot').length + ' dot');
+check('terminal vertikal: KU coil IN di atas (y=c.y), OUT di bawah (y=c.y+60)', ev(`(()=>{const c=WIRING.state.components.find(x=>x.label==="KU coil");const a=WIRING.termPos(c.id,"in"),b=WIRING.termPos(c.id,"out");return a.y===c.y&&b.y===c.y+60&&a.x===c.x+45;})()`));
+check('semua kabel Star-Delta referensi tetap siku', ev('WIRING.state.wires.every(w=>WIRING.wireSegments(w).every(seg=>seg.x1===seg.x2||seg.y1===seg.y2))'));
+check('simbol sekring (F) ada + gambarnya beda dari MCB', ev('WIRING.SYMBOLS.some(s=>s.type==="fuse")') && ev('WIRING.symbolArt("fuse")') !== ev('WIRING.symbolArt("mcb1")'));
+
+console.log('== v1.5: nomor terminal di semua preset ==');
+ev('WIRING.loadPreset("dol")');
+check('DOL: nomor terminal 13-14, 11-12, 95-96, A1/A2 tampil', (() => {
+  const t = document.getElementById('canvas').textContent;
+  return ['13-14', '11-12', '95-96', 'A1-A2'].every(n => t.includes(n));
+})());
+check('termPair: START=13/14, STOP=11/12, TOR=95/96, coil=A1/A2', ev(`(()=>{const a=WIRING.termPair({type:"start",label:"START"});const b=WIRING.termPair({type:"stop",label:"STOP"});const c=WIRING.termPair({type:"tor",label:"TOR"});const d=WIRING.termPair({type:"km",label:"KM1 coil"});return a.join("-")==="13-14"&&b.join("-")==="11-12"&&c.join("-")==="95-96"&&d.join("-")==="A1-A2";})()`));
+
+console.log('== v1.5: simulasi hidup di skema (KU -> KS -> KD, lampu kedip) ==');
+ev('WIRING.loadPreset("stardelta")');
+ev('WIRING.dolStart()');
+ev('WIRING.clearSimInterval()');
+check('START -> tahap Star, KU coil menyala (run-glow)', ev('WIRING.state.sim.stage') === 'star' && (() => {
+  const id = ev('WIRING.state.components.find(c=>c.label==="KU coil").id');
+  const g = document.querySelector('#canvas .comp[data-id="' + id + '"]');
+  return g && g.classList.contains('run-glow');
+})());
+check('lampu STAR nyala saat Star (kuning)', (() => {
+  const id = ev('WIRING.state.components.find(c=>c.label==="STAR").id');
+  const g = document.querySelector('#canvas .comp[data-id="' + id + '"]');
+  return g && g.innerHTML.includes('#ffb020');
+})());
+check('lampu RUN berkedip saat motor jalan', (() => {
+  const id = ev('WIRING.state.components.find(c=>c.label==="RUN").id');
+  const g = document.querySelector('#canvas .comp[data-id="' + id + '"]');
+  return g && g.querySelector('.lamp-blink');
+})());
+check('motor berputar saat Star', (() => {
+  const id = ev('WIRING.state.components.find(c=>c.label==="M").id');
+  const g = document.querySelector('#canvas .comp[data-id="' + id + '"]');
+  return g && g.classList.contains('running');
+})());
+ev('WIRING.tickSim(5)');
+check('setelah 5 detik -> Delta, lampu DELTA nyala, STAR mati', ev('WIRING.state.sim.stage') === 'delta' && (() => {
+  const d = ev('WIRING.state.components.find(c=>c.label==="DELTA").id');
+  const s = ev('WIRING.state.components.find(c=>c.label==="STAR").id');
+  const dg = document.querySelector('#canvas .comp[data-id="' + d + '"]');
+  const sg = document.querySelector('#canvas .comp[data-id="' + s + '"]');
+  return dg && dg.innerHTML.includes('#2ee66b') && sg && !sg.innerHTML.includes('#ffb020');
+})());
+check('motor lebih cepat di Delta (class fast)', (() => {
+  const id = ev('WIRING.state.components.find(c=>c.label==="M").id');
+  const g = document.querySelector('#canvas .comp[data-id="' + id + '"]');
+  return g && g.classList.contains('fast');
+})());
+check('KD coil menyala di Delta, KS coil mati', (() => {
+  const kd = ev('WIRING.state.components.find(c=>c.label==="KD coil").id');
+  const ks = ev('WIRING.state.components.find(c=>c.label==="KS coil").id');
+  const kg = document.querySelector('#canvas .comp[data-id="' + kd + '"]');
+  const sg = document.querySelector('#canvas .comp[data-id="' + ks + '"]');
+  return kg && kg.classList.contains('run-glow') && sg && !sg.classList.contains('run-glow');
+})());
+ev('WIRING.dolStop()');
+check('STOP: motor berhenti + lampu RUN tidak berkedip lagi', ev('WIRING.state.dol.running') === false && (() => {
+  const id = ev('WIRING.state.components.find(c=>c.label==="RUN").id');
+  const g = document.querySelector('#canvas .comp[data-id="' + id + '"]');
+  return g && !g.querySelector('.lamp-blink');
+})());
+ev('WIRING.dolStart()');
+ev('WIRING.clearSimInterval()');
+ev('WIRING.dolTrip()');
+check('Trip: fault + semua lampu mati', ev('WIRING.state.dol.fault') === true && document.getElementById('dolStatus').textContent.includes('FAULT'));
+ev('WIRING.dolReset()');
+check('RESET: fault hilang, START bisa jalan lagi', ev('WIRING.state.dol.fault') === false && ev('WIRING.dolStart()') === true);
+ev('WIRING.clearSimInterval()');
+ev('WIRING.dolStop()');
+
+console.log('== v1.5: klik simbol -> penjelasan singkat ==');
+ev('WIRING.loadPreset("dol")');
+check('explainFor TOR menyebut 95-96', ev(`WIRING.explainFor(WIRING.state.components.find(c=>c.label==="TOR"))`).includes('95-96'),
+  ev(`WIRING.explainFor(WIRING.state.components.find(c=>c.label==="TOR"))`));
+check('explainFor KM1 coil menyebut A1/A2', ev(`WIRING.explainFor(WIRING.state.components.find(c=>c.label==="KM1 coil"))`).includes('A1-A2'));
+check('klik komponen KM1 di kanvas tampilkan penjelasan + nomor terminal', (() => {
+  const id = ev('WIRING.state.components.find(c=>c.label==="KM1").id');
+  const g = document.querySelector('#canvas .comp[data-id="' + id + '"]');
+  ptr('pointerdown', 245, 65, g);
+  const t = document.getElementById('symExplain').textContent;
+  return t.includes('KM1') && t.includes('13-14');
+})(), document.getElementById('symExplain').textContent);
+check('klik kartu Belajar tampilkan penjelasan', ev(`WIRING.showCardExplain("km")`).includes('Kontaktor') && document.getElementById('belajarExplain').textContent.includes('Kontaktor'));
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

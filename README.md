@@ -4,6 +4,13 @@ Aplikasi web untuk belajar **baca & gambar wiring diagram panel listrik**: simbo
 
 **Live demo:** https://rixa.github.io/wiring-diagram-trainer/
 
+## v1.5 — Star-Delta = skema referensi + nomor terminal + lampu hidup
+
+- **Star-Delta = skema referensi (ladder kontrol):** preset Star-Delta dibangun ulang mengikuti skema klasik yang dikirim user — jalur atas F (sekring) → STOP → TOL 95-96, START sejajar KU 13-14 (seal-in), 3 rung vertikal (KU coil, KS coil dikunci KD 21-22, KD coil lewat T1 8-5 + KS 21-22), rel bawah 0V N, titik (dot) di setiap sambungan. Plus kolom power MCB 3P → TOR → Motor di kanan.
+- **Nomor terminal di mana-mana:** tiap kontak/coil tampil nomor aslinya — NO 13-14, NC 21-22 / 11-12, TOR 95-96, coil A1/A2, timer 8-5 / 7-2 — di samping terminal + di bawah label. Berlaku untuk semua preset (DOL: START 13-14, STOP 11-12, KM 13-14 + coil A1/A2, TOR 95-96).
+- **Simulasi hidup di skema:** START → KU coil menyala, KS (star) nutup, motor berputar, lampu RUN berkedip + lampu STAR nyala; setelah 5 detik T1 pindah: KS lepas, KD (delta) nutup, lampu DELTA nyala, motor lebih cepat. STOP / Trip matikan semua + lampu padam, RESET membersihkan.
+- **Klik simbol = penjelasan:** klik komponen apa saja di kanvas → muncul 1-2 baris penjelasan (apa itu + nomor terminalnya). Kartu di tab Belajar juga bisa diklik untuk penjelasan yang sama.
+
 ## v1.4 — Star-Delta 1 klik, minimalis, detik live
 
 - **Star-Delta 1 klik:** tombol ★ Star-Delta di toolbar Gambar dan di tab Contoh langsung bangun rangkaian lengkap yang rapi (power MCB → K1 → TOR → Motor lurus, K2/K3 di bawah, kontrol START/STOP/Timer) — tinggal START, star 5 detik lalu pindah delta.
@@ -42,7 +49,7 @@ Aplikasi web untuk belajar **baca & gambar wiring diagram panel listrik**: simbo
 ## Model
 
 - Urutan power selalu: sumber 3 fasa → MCB → kontaktor → overload (TOR) → motor.
-- Kabel: power (biru), kontrol (kuning putus-putus), sinyal (hijau).
+- Kabel: 1 jenis saja (biru, bersiku) untuk semua sambungan.
 - Motor 4 kutub: 1500 rpm di 50 Hz (lihat VFD Trainer untuk rumus lengkap).
 
 ## Menjalankan Lokal
