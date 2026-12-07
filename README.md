@@ -4,6 +4,14 @@ Aplikasi web untuk belajar **baca & gambar wiring diagram panel listrik**: simbo
 
 **Live demo:** https://rixa.github.io/wiring-diagram-trainer/
 
+## v1.7 — Star-Delta 2 tampilan, kabel gampang dibaca
+
+- **Tanpa jumper, tanpa silangan:** v1.6 masih punya kabel jumper panjang dari Kontrol turun ke Daya + bus bawah — ribet dibaca. Sekarang Daya dan Kontrol dipisah jadi **2 tampilan** (toggle ⚡ Daya / 🎛 Kontrol di atas kanvas), masing-masing ≤6 komponen dan ≤6 kabel, dan **0 kabel** yang menghubungkan keduanya. Penghubungnya label: KU di Daya = KU di Kontrol, satu kontaktor yang sama (juga KS, KD) — ada catatan di bawah kanvas.
+- **Kabel pendek, lurus, berlabel:** tiap kabel cuma 1 ruas lurus (Daya dan Kontrol masing-masing satu garis lurus), tidak ada yang bersilangan, tidak ada yang lewat di belakang komponen atau menabrak label. Tiap kabel Star-Delta punya **label kecil di tengahnya** ("ke KS", "ke Motor", "ke START", "ke T1", dst) supaya langsung paham tanpa menebak. Jalur yang sama digabung — tidak ada 2 garis sejajar berdekatan.
+- **Tampilan default = Kontrol:** F → STOP → START → T1 (4 komponen, 3 kabel), di bawahnya 3 chip coil KU/KS/KD yang menyala saat kontaktornya jalan. Tampilan Daya: KU → KS → KD → TOR → Motor (5 komponen, 4 kabel, satu garis lurus). Lampu RUN/STAR/DELTA + timer tampil di **strip lampu** di atas kanvas, kelihatan di kedua tampilan.
+- **Simulasi tetap jalan lintas tampilan:** START di Kontrol → Star 5 detik (T-5→T-1 live) → Delta; pindah ke Daya, motor tetap muter, KU/KS/KD menyala bergantian. STOP/Trip matikan semua, RESET membersihkan. Panduan 5 langkah ngikutin 2 tampilan (Kontrol → START → Star → Daya → Delta).
+- **File tetap <65 KB** (64.657 byte) — teks dan komentar dipersingkat, fungsi yang tidak terpakai (unduh SVG, jam sim ganda, rute `via`, junction dot) dihapus.
+
 ## v1.6 — Star-Delta disederhanakan (12 komponen, 2 bagian)
 
 - **Star-Delta cuma 12 komponen, kebaca sekilas:** v1.5 (19 komponen, 18 kabel, angka kecil menumpuk) terlalu ribet. Sekarang cuma F, STOP, START, T1, KU, KS, KD, TOR, Motor, + lampu RUN/STAR/DELTA. Tanpa duplikat coil, tanpa 0V N, tanpa terminal block.
@@ -48,7 +56,7 @@ Aplikasi web untuk belajar **baca & gambar wiring diagram panel listrik**: simbo
 - **Gambar (editor)** — palet komponen di atas kanvas SVG: klik palet lalu klik kanvas untuk menaruh komponen, seret untuk pindah, klik komponen lalu Hapus. Mode Kabel: klik 2 titik untuk tarik kabel (1 jenis kabel biru, bersiku). Tombol Bersihkan dan Unduh SVG ada di balik Lainnya. Bisa dipakai di HP/laptop.
 - **Contoh (preset)** — 4 diagram yang sudah benar, klik untuk tampil di kanvas:
   1. **DOL Starter** — MCB 3P → KM1 → TOR → motor, plus kontrol START/STOP + lampu RUN.
-  2. **Star-Delta** — 3 kontaktor (K1 utama, K2 star, K3 delta) + timer 5 detik.
+  2. **Star-Delta** — 2 tampilan tanpa jumper: Kontrol (F → STOP → START → T1 + chip coil KU/KS/KD) dan Daya (KU → KS → KD → TOR → Motor). Timer 5 detik, lampu RUN/STAR/DELTA di strip atas.
   3. **Forward-Reverse** — 2 kontaktor + interlock, membalik 2 fasa.
   4. **PLC + VFD** — Q0.0 PLC → DI0 VFD (RUN), AQ 0–10 V → AI0 VFD (kecepatan), VFD → motor.
 - **Simulasi bebas** — tekan START di diagram apa saja (preset atau gambar sendiri) → kontaktor nutup, motor berputar, lampu RUN nyala. STOP → mati. Trip Overload → kontaktor lepas + FAULT, START ditolak sampai RESET.
