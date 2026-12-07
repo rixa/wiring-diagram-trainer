@@ -2,7 +2,15 @@
 
 Aplikasi web untuk belajar **baca & gambar wiring diagram panel listrik**: simbol MCB, kontaktor, overload, START/STOP, relay, timer, lampu, motor 3 fasa, VFD, dan output PLC. Bahasa Indonesia, singkat, satu konsep sekali.
 
-**Live demo (rencana):** https://rixa.github.io/wiring-diagram-trainer/
+**Live demo:** https://rixa.github.io/wiring-diagram-trainer/
+
+## v1.2 — kabel siku & titik terminal besar
+
+- Semua kabel bersiku (orthogonal): hanya ruas horizontal/vertikal, tidak ada diagonal.
+- Tiap komponen selalu tampil titik terminal kuning besar (r=9, label IN/OUT); klik badan komponen di Mode Kabel otomatis snap ke titik terdekat, status tampil nama komponen + terminal (bukan koordinat).
+- Mode Kabel bisa dimatikan dengan klik lagi / Esc; garis preview siku dari titik 1 ke kursor; Undo ada di toolbar; hapus komponen ikut hapus kabelnya.
+- Drag snap grid 20px, komponen tidak bisa menumpuk (drop ditolak, balik ke posisi awal), kabel ikut saat drag.
+- Preset Star-Delta dirapikan & diperbaiki wiring-nya: motor M, K2 Star, K3 Delta semua tersambung terminal-ke-terminal.
 
 ## Fitur
 
