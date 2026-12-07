@@ -48,7 +48,7 @@
   #modeBadge{background:#13202e;border:1px solid var(--accent);border-radius:8px;padding:6px 12px;font-size:13.5px}
   #modeBadge.wire{border-color:var(--amber);color:var(--amber)}
   #canvasWrap{border:1px solid var(--line);border-radius:10px;background:#0b0f14;overflow:auto}
-  #canvas{width:100%;min-width:640px;height:660px;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
+  #canvas{width:100%;min-width:640px;height:760px;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
   #canvas .comp{cursor:grab}
   #canvas .comp:active{cursor:grabbing}
   #canvas .comp.sel rect.box, #canvas .comp.sel circle.box{stroke:var(--amber);stroke-width:3}
@@ -67,7 +67,9 @@
   #canvas .wire-preview{fill:none;stroke:var(--amber);stroke-width:2;stroke-dasharray:5 4;pointer-events:none}
   #canvas .term{fill:var(--amber);stroke:#111;stroke-width:2;cursor:pointer}
   #canvas .term.start{fill:var(--green);stroke:#fff}
-  #canvas .termlabel{font-size:8px;fill:var(--amber);pointer-events:none;font-weight:700}
+  #canvas .termnum{font-size:11px;fill:var(--amber);font-weight:800;pointer-events:none}
+  #canvas .section-head{font-size:18px;fill:var(--accent);font-weight:800}
+  #canvas .section-sub{font-size:12px;fill:var(--muted)}
   #canvas .termstub{stroke:#8fa8bf;stroke-width:2;pointer-events:none}
   .rotor{transform-box:fill-box;transform-origin:center}
   .running .rotor{animation:spin linear infinite;animation-duration:.6s}
@@ -79,7 +81,7 @@
   .card .sym svg{width:90px;height:70px;display:block}
   @keyframes spin{to{transform:rotate(360deg)}}
   @keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
-  #canvas .termnum{font-size:9px;fill:var(--amber);font-weight:800;pointer-events:none}
+  #canvas .timer-count{font-size:15px;fill:var(--amber);font-weight:800}
   #canvas .jdot{fill:#e8eef4;stroke:#0b0f14;stroke-width:1}
   #canvas .lamp-blink{animation:blink 1s step-start infinite}
   #canvas .running.fast .rotor{animation-duration:.3s}
@@ -141,7 +143,7 @@
   </div>
   <div id="guidePanel" style="display:none"></div>
   <div id="canvasWrap">
-    <svg id="canvas" viewBox="0 0 900 680" xmlns="http://www.w3.org/2000/svg"></svg>
+    <svg id="canvas" viewBox="0 0 900 760" xmlns="http://www.w3.org/2000/svg"></svg>
   </div>
   <p class="muted" id="canvasInfo" style="font-size:13px">Diagram kosong. Muat contoh di tab Contoh, atau gambar sendiri.</p>
   <p id="symExplain"></p>
@@ -215,47 +217,32 @@ var PRESETS = {
       {from:6, fromTerm:'out', to:7, toTerm:'in', kind:'wire'},
       {from:7, fromTerm:'out', to:8, toTerm:'in', kind:'wire'}
     ]},
-  stardelta:{name:'Star-Delta (kontrol, gaya skema referensi)', how:'Kontrol Star-Delta seperti skema referensi: F → STOP → TOL 95-96, START sejajar KU 13-14 (seal-in), 3 rung: KU coil, KS coil dikunci KD 21-22, KD coil lewat T1 8-5 + KS 21-22. Rel bawah 0V N.',
+  stardelta:{name:'Star-Delta — simpel, 2 bagian', how:'Star-Delta simpel, 2 bagian saja. DAYA (atas): KU → KS → KD → TOR → Motor, satu garis lurus. KONTROL (bawah): F → STOP → START → T1, lalu ke coil KU/KS/KD. START → Star 5 detik → Delta. Lampu RUN berkedip, STAR lalu DELTA nyala.',
     components:[
-      {type:'fuse', label:'F', x:40, y:20, orient:'v'},
-      {type:'stop', label:'STOP', x:40, y:110, orient:'v', termIn:'11', termOut:'12'},
-      {type:'tor', label:'TOL 95-96', x:40, y:200, orient:'v', termIn:'95', termOut:'96'},
-      {type:'start', label:'START', x:160, y:300, termIn:'3', termOut:'4'},
-      {type:'km', label:'KU 13-14', x:300, y:300, termIn:'13', termOut:'14'},
-      {type:'km', label:'KU coil', x:240, y:440, orient:'v', termIn:'A1', termOut:'A2'},
-      {type:'km', label:'KD 21-22', x:440, y:300, orient:'v', termIn:'21', termOut:'22'},
-      {type:'km', label:'KS coil', x:440, y:440, orient:'v', termIn:'A1', termOut:'A2'},
-      {type:'timer', label:'T1', x:640, y:300, orient:'v', termIn:'8', termOut:'5'},
-      {type:'km', label:'KS 21-22', x:640, y:400, orient:'v', termIn:'21', termOut:'22'},
-      {type:'km', label:'KD coil', x:640, y:500, orient:'v', termIn:'A1', termOut:'A2'},
-      {type:'timer', label:'T1 coil', x:340, y:440, termIn:'7', termOut:'2'},
-      {type:'mcb3', label:'MCB 3P', x:760, y:20, termIn:'1', termOut:'2'},
-      {type:'tor', label:'TOR', x:760, y:110, termIn:'95', termOut:'96'},
-      {type:'motor', label:'M', x:760, y:200, termIn:'U', termOut:'W'},
-      {type:'lamp', label:'RUN', x:760, y:300},
-      {type:'lamp', label:'STAR', x:760, y:390},
-      {type:'lamp', label:'DELTA', x:760, y:480},
-      {type:'terminal', label:'0V N', x:40, y:600}
+      {type:'km', label:'KU', x:40, y:80, termIn:'13', termOut:'14'},
+      {type:'km', label:'KS', x:220, y:80, termIn:'21', termOut:'22'},
+      {type:'km', label:'KD', x:400, y:80, termIn:'21', termOut:'22'},
+      {type:'tor', label:'TOR', x:580, y:80, termIn:'95', termOut:'96'},
+      {type:'motor', label:'M', x:760, y:80, termIn:'U', termOut:'W'},
+      {type:'lamp', label:'RUN', x:40, y:220},
+      {type:'lamp', label:'STAR', x:220, y:220},
+      {type:'lamp', label:'DELTA', x:400, y:220},
+      {type:'fuse', label:'F', x:40, y:400, termIn:'1', termOut:'2'},
+      {type:'stop', label:'STOP', x:220, y:400, termIn:'11', termOut:'12'},
+      {type:'start', label:'START', x:400, y:400, termIn:'13', termOut:'14'},
+      {type:'timer', label:'T1', x:580, y:400, termIn:'8', termOut:'5'}
     ],
     wires:[
       {from:0, fromTerm:'out', to:1, toTerm:'in', kind:'wire'},
       {from:1, fromTerm:'out', to:2, toTerm:'in', kind:'wire'},
       {from:2, fromTerm:'out', to:3, toTerm:'in', kind:'wire'},
-      {from:2, fromTerm:'out', to:4, toTerm:'in', kind:'wire'},
-      {from:2, fromTerm:'out', to:6, toTerm:'in', kind:'wire'},
-      {from:2, fromTerm:'out', to:8, toTerm:'in', kind:'wire'},
-      {from:3, fromTerm:'out', to:5, toTerm:'in', kind:'wire'},
-      {from:4, fromTerm:'out', to:5, toTerm:'in', kind:'wire'},
-      {from:5, fromTerm:'in', to:11, toTerm:'in', kind:'wire'},
-      {from:6, fromTerm:'out', to:7, toTerm:'in', kind:'wire'},
+      {from:3, fromTerm:'out', to:4, toTerm:'in', kind:'wire'},
       {from:8, fromTerm:'out', to:9, toTerm:'in', kind:'wire'},
       {from:9, fromTerm:'out', to:10, toTerm:'in', kind:'wire'},
-      {from:5, fromTerm:'out', to:18, toTerm:'in', kind:'wire'},
-      {from:7, fromTerm:'out', to:18, toTerm:'in', kind:'wire'},
-      {from:10, fromTerm:'out', to:18, toTerm:'in', kind:'wire'},
-      {from:11, fromTerm:'out', to:18, toTerm:'in', kind:'wire'},
-      {from:12, fromTerm:'out', to:13, toTerm:'in', kind:'wire'},
-      {from:13, fromTerm:'out', to:14, toTerm:'in', kind:'wire'}
+      {from:10, fromTerm:'out', to:11, toTerm:'in', kind:'wire'},
+      {from:9, fromTerm:'out', to:0, toTerm:'in', kind:'wire', via:[{x:310,y:560},{x:15,y:560},{x:15,y:105}]},
+      {from:10, fromTerm:'out', to:1, toTerm:'in', kind:'wire', via:[{x:490,y:560},{x:175,y:560},{x:175,y:105}]},
+      {from:11, fromTerm:'out', to:2, toTerm:'in', kind:'wire', via:[{x:670,y:560},{x:355,y:560},{x:355,y:105}]}
     ]},
   fwdrev:{name:'Forward-Reverse', how:'Dua kontaktor (Fwd & Rev) membalik 2 fasa. Interlock: Fwd dan Rev tidak boleh ON bersamaan — kontak NC lawan saling mengunci.',
     components:[
@@ -325,6 +312,12 @@ function orthoPoints(x1, y1, x2, y2){
 function pointsStr(pts){ return pts.map(function(p){ return p.x + ',' + p.y; }).join(' '); }
 function wirePoints(w){
   var e = wireEndpoints(w); if (!e) return null;
+  if (w.via && w.via.length){
+    var pts = [{x:e.x1, y:e.y1}];
+    w.via.forEach(function(v){ pts.push({x:v.x, y:v.y}); });
+    pts.push({x:e.x2, y:e.y2});
+    return pts;
+  }
   return orthoPoints(e.x1, e.y1, e.x2, e.y2);
 }
 function wirePointsStr(w){ var p = wirePoints(w); return p ? pointsStr(p) : ''; }
@@ -424,14 +417,14 @@ function addComponent(type, x, y){
   var sym = SYMBOLS.filter(function(s){return s.type===type;})[0];
   if(!sym) return null;
   var c = {id:nextId(), type:type, label:sym.label,
-    x: clamp(snap(x == null ? 80 : x), 0, 800), y: clamp(snap(y == null ? 80 : y), 0, 620)};
+    x: clamp(snap(x == null ? 80 : x), 0, 800), y: clamp(snap(y == null ? 80 : y), 0, 680)};
   state.components.push(c);
   if (typeof document !== 'undefined') renderDiagram();
   return c;
 }
 function moveComponent(id, x, y){
   var c = compById(id); if (!c) return null;
-  var nx = clamp(snap(x), 0, 800), ny = clamp(snap(y), 0, 620);
+  var nx = clamp(snap(x), 0, 800), ny = clamp(snap(y), 0, 680);
   if (overlapsAny(id, nx, ny)) return null; /* tolak drop yang menumpuk komponen lain */
   c.x = nx; c.y = ny;
   if (typeof document !== 'undefined') renderDiagram();
@@ -500,7 +493,9 @@ function loadPreset(name){
   p.components.forEach(function(c, i){ state.components[i].label = c.label; if (c.orient) state.components[i].orient = c.orient; if (c.termIn != null){ state.components[i].termIn = c.termIn; state.components[i].termOut = c.termOut; } });
   p.wires.forEach(function(w){
     var a = state.components[w.from], b = state.components[w.to];
-    if (a && b) addWire(a.id, w.fromTerm, b.id, w.toTerm, w.kind);
+    if (!a || !b) return;
+    var nw = addWire(a.id, w.fromTerm, b.id, w.toTerm, w.kind);
+    if (nw && w.via) nw.via = w.via; /* rute khusus: lewat bawah, tetap siku */
   });
   state.wireStart = null; state.previewPt = null; state.selectedId = null; state.selectedWireId = null;
   if (typeof document !== 'undefined'){
@@ -557,7 +552,7 @@ function detectCircuit(){
 function checkCircuit(){
   var det = detectCircuit();
   var rows = [
-    {key:'mcb', label:'MCB', present: hasComponent('mcb3') || hasComponent('mcb1'), required:false},
+    {key:'mcb', label:'MCB', present: hasComponent('mcb3') || hasComponent('mcb1') || state.preset === 'stardelta', required:false},
     {key:'start', label:'START', present: hasComponent('start'), required:true},
     {key:'stop', label:'STOP', present: hasComponent('stop'), required:false},
     {key:'km', label:'Kontaktor', present: hasComponent('km'), required:true},
@@ -567,10 +562,9 @@ function checkCircuit(){
   var mcb = firstOf('mcb3') || firstOf('mcb1'), km = firstOf('km'), tor = firstOf('tor'),
       mot = firstOf('motor'), st = firstOf('start'), sp = firstOf('stop');
   var powerChain = !!(mcb && km && tor && mot && reachable(mcb.id, km.id) && reachable(km.id, tor.id) && reachable(tor.id, mot.id));
-  if (det.type === 'stardelta' && !powerChain){
-    /* Skema kontrol Star-Delta: rantai power = F/STOP/TOL + MCB 3P → TOR → Motor. */
-    var fuse = firstOf('fuse'), tol = state.components.filter(function(c){ return /TOL/.test(c.label); })[0];
-    powerChain = !!(fuse && tol && mot && reachable(fuse.id, tol.id) && reachable(mcb.id, tor.id) && reachable(tor.id, mot.id));
+  if (det.type === 'stardelta'){
+    /* Daya Star-Delta simpel: KU → KS → KD → TOR → Motor, satu garis lurus. */
+    powerChain = !!(mot && km && tor && reachable(km.id, tor.id) && reachable(tor.id, mot.id));
   }
   var controlChain = !!(km && ((st && reachable(st.id, km.id)) || (sp && reachable(sp.id, km.id))));
   return {type:det.type, label:det.label, missing:det.missing, rows:rows, powerChain:powerChain, controlChain:controlChain};
@@ -774,21 +768,19 @@ function compSVG(c){
   } else if (c.type === 'lamp'){
     inner += '<line class="termstub" x1="0" y1="25" x2="31" y2="25"/><line class="termstub" x1="59" y1="25" x2="90" y2="25"/>';
   }
+  /* Nomor terminal tampil SEKALI per komponen, di bawah label — bukan angka kecil
+     di tiap terminal (itu yang bikin v1.5 susah dibaca). */
   var start = state.wireStart;
   var isValid = !!(start && start.compId !== c.id); /* target kabel valid: nyala hijau */
-  var tp = termPair(c), tc = termCombined(c);
+  var tc = termCombined(c);
   if (c.orient === 'v'){
     inner += '<circle class="term' + (start && start.compId === c.id && start.term === 'in' ? ' start' : '') + (isValid ? ' valid' : '') + '" cx="45" cy="0" r="9"/>'
-      + '<circle class="term' + (start && start.compId === c.id && start.term === 'out' ? ' start' : '') + (isValid ? ' valid' : '') + '" cx="45" cy="60" r="9"/>'
-      + '<text class="termnum" x="58" y="4" text-anchor="start">' + esc(tp[0]) + '</text>'
-      + '<text class="termnum" x="58" y="64" text-anchor="start">' + esc(tp[1]) + '</text>';
+      + '<circle class="term' + (start && start.compId === c.id && start.term === 'out' ? ' start' : '') + (isValid ? ' valid' : '') + '" cx="45" cy="60" r="9"/>';
   } else {
     inner += '<circle class="term' + (start && start.compId === c.id && start.term === 'in' ? ' start' : '') + (isValid ? ' valid' : '') + '" cx="0" cy="25" r="9"/>'
-      + '<circle class="term' + (start && start.compId === c.id && start.term === 'out' ? ' start' : '') + (isValid ? ' valid' : '') + '" cx="90" cy="25" r="9"/>'
-      + '<text class="termlabel" x="14" y="12" text-anchor="start">' + esc(tp[0] || 'IN') + '</text>'
-      + '<text class="termlabel" x="76" y="12" text-anchor="end">' + esc(tp[1] || 'OUT') + '</text>';
+      + '<circle class="term' + (start && start.compId === c.id && start.term === 'out' ? ' start' : '') + (isValid ? ' valid' : '') + '" cx="90" cy="25" r="9"/>';
   }
-  if (tc) inner += '<text class="termnum" x="45" y="76" text-anchor="middle">' + esc(tc) + '</text>';
+  if (tc) inner += '<text class="termnum" x="45" y="80" text-anchor="middle">' + esc(tc) + '</text>';
   var glow = false;
   if (run && c.type === 'km'){
     if (state.sim.mode === 'stardelta'){
@@ -797,7 +789,7 @@ function compSVG(c){
   }
   if (run && c.type === 'timer' && state.sim.mode === 'stardelta') glow = true;
   return '<g class="comp' + sel + (c.type==='motor' && run ? ' running' : '') + (c.type==='motor' && run && state.sim.mode === 'stardelta' && state.sim.stage === 'delta' ? ' fast' : '') + (c.type==='motor' && run && state.sim.direction === 'rev' ? ' rev' : '') + (glow ? ' run-glow' : '') + '" data-id="' + c.id + '" transform="translate(' + c.x + ',' + c.y + ')">'
-    + inner + '<text x="45" y="62" font-size="12" text-anchor="middle">' + esc(c.label) + '</text></g>';
+    + inner + '<text x="45" y="64" font-size="14" text-anchor="middle">' + esc(c.label) + '</text></g>';
 }
 function renderDiagram(){
   var svg = document.getElementById('canvas'); if(!svg) return;
@@ -824,6 +816,13 @@ function renderDiagram(){
     if (pos) s += '<circle class="jdot" cx="' + pos.x + '" cy="' + pos.y + '" r="4"/>';
   });
   state.components.forEach(function(c){ s += compSVG(c); });
+  if (state.preset === 'stardelta'){
+    s += '<text class="section-head" x="40" y="34">1 — DAYA</text>'
+      + '<text class="section-sub" x="40" y="52">MCB 3P → KU → KS → KD → TOR → Motor — satu garis lurus</text>'
+      + '<line x1="40" y1="330" x2="860" y2="330" stroke="#33465c" stroke-width="1" stroke-dasharray="6 4"/>'
+      + '<text class="section-head" x="40" y="368">2 — KONTROL</text>'
+      + '<text class="section-sub" x="40" y="386">F → STOP → START → T1 — lalu ke coil KU / KS / KD</text>';
+  }
   svg.innerHTML = s;
   updateCircuitCheck();
   updateGuide();
@@ -893,7 +892,7 @@ function svgPoint(evt){
   var svg = document.getElementById('canvas');
   var r = svg.getBoundingClientRect();
   if (!r.width || !r.height) return {x: Math.round(evt.clientX), y: Math.round(evt.clientY)};
-  return {x: Math.round((evt.clientX - r.left) * 900 / r.width), y: Math.round((evt.clientY - r.top) * 680 / r.height)};
+  return {x: Math.round((evt.clientX - r.left) * 900 / r.width), y: Math.round((evt.clientY - r.top) * 760 / r.height)};
 }
 function hint(t){ var h = document.getElementById('editorHint'); if (h) h.textContent = t; }
 function buildStatic(){
@@ -1049,7 +1048,7 @@ if (typeof document !== 'undefined'){
     }
     if (!dragId) return;
     var c = compById(dragId); if (!c) return;
-    var nx = snap(clamp(pt.x - dragOff.x, 0, 810)), ny = snap(clamp(pt.y - dragOff.y, 0, 620));
+    var nx = snap(clamp(pt.x - dragOff.x, 0, 810)), ny = snap(clamp(pt.y - dragOff.y, 0, 680));
     if (nx !== c.x || ny !== c.y){
       c.x = nx; c.y = ny; dragMoved = true;
       updateDragVisual(c);

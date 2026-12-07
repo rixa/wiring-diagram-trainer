@@ -4,6 +4,13 @@ Aplikasi web untuk belajar **baca & gambar wiring diagram panel listrik**: simbo
 
 **Live demo:** https://rixa.github.io/wiring-diagram-trainer/
 
+## v1.6 — Star-Delta disederhanakan (12 komponen, 2 bagian)
+
+- **Star-Delta cuma 12 komponen, kebaca sekilas:** v1.5 (19 komponen, 18 kabel, angka kecil menumpuk) terlalu ribet. Sekarang cuma F, STOP, START, T1, KU, KS, KD, TOR, Motor, + lampu RUN/STAR/DELTA. Tanpa duplikat coil, tanpa 0V N, tanpa terminal block.
+- **2 bagian jelas:** **1 — DAYA** (atas): KU → KS → KD → TOR → Motor, satu garis lurus. **2 — KONTROL** (bawah): F → STOP → START → T1, lalu kabel ke coil KU/KS/KD lewat jalur bawah (tetap siku). Jarak antar komponen ≥80px, label 14px.
+- **Nomor terminal sekali saja:** tiap komponen tampil nomornya cuma 1x di bawah label (13-14, 21-22, 95-96, 8-5, U-W) — angka kecil di tiap terminal dihapus.
+- **Simulasi tetap hidup:** START → KU + KS jalan, motor muter, RUN kedip + STAR nyala; 5 detik (hitung mundur live) → KS lepas, KD jalan, DELTA nyala. STOP/Trip matikan, RESET membersihkan. Klik simbol = penjelasan 1 baris.
+
 ## v1.5 — Star-Delta = skema referensi + nomor terminal + lampu hidup
 
 - **Star-Delta = skema referensi (ladder kontrol):** preset Star-Delta dibangun ulang mengikuti skema klasik yang dikirim user — jalur atas F (sekring) → STOP → TOL 95-96, START sejajar KU 13-14 (seal-in), 3 rung vertikal (KU coil, KS coil dikunci KD 21-22, KD coil lewat T1 8-5 + KS 21-22), rel bawah 0V N, titik (dot) di setiap sambungan. Plus kolom power MCB 3P → TOR → Motor di kanan.
